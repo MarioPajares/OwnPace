@@ -180,4 +180,7 @@
         <item>Hard</item>
         <item>Max</item>
     </string-array>
+    <string name="cancel_plan">Cancel plan</string>
+    <string name="cancel_plan_confirm">Pending workouts will be removed, also from Intervals.icu. What you have already run is kept.</string>
+    <string name="keep_plan">Keep plan</string>
 </resources>

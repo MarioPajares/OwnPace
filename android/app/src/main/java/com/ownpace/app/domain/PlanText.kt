@@ -1,0 +1,43 @@
+package com.ownpace.app.domain
+
+import java.time.LocalDate
+
+/**
+ * The plan as text, one record per line, so it can be stored in a single database column.
+ * P plan, W workout, B block and S step; each record belongs to the one above it.
+ */
+object PlanText {
+    fun encode(plan: Plan): String = buildString {
+        appendLine("P|${plan.start}|${plan.weeks}|${clean(plan.name)}")
+        plan.workouts.forEach { w ->
+            appendLine("W|${w.id}|${w.date}|${w.week}|${w.kind}")
+            w.blocks.forEach { b ->
+                appendLine("B|${b.section}|${b.repeats}")
+                b.steps.forEach { appendLine("S|${it.type}|${it.meters}|${it.pace}|${it.fastest}|${it.slowest}|${it.rest}") }
+            }
+        }
+    }
+
+    fun decode(text: String): Plan {
+        val rows = text.lines().filter { it.isNotEmpty() }.map { it.split('|') }
+        /** Splits rows into groups, each starting at a row of the given type. */
+        fun groups(rows: List<List<String>>, type: String): List<List<List<String>>> {
+            val starts = rows.indices.filter { rows[it][0] == type }
+            return starts.mapIndexed { i, from -> rows.subList(from, starts.getOrElse(i + 1) { rows.size }) }
+        }
+        val head = rows.first()
+        val workouts = groups(rows.drop(1), "W").map { group ->
+            val (_, id, date, week, kind) = group.first()
+            val blocks = groups(group.drop(1), "B").map { block ->
+                val steps = block.drop(1).map {
+                    Step(StepType.valueOf(it[1]), it[2].toInt(), it[3].toInt(), it[4].toInt(), it[5].toInt(), it[6].toInt())
+                }
+                Block(Section.valueOf(block.first()[1]), steps, block.first()[2].toInt())
+            }
+            Workout(id, LocalDate.parse(date), week.toInt(), Kind.valueOf(kind), blocks)
+        }
+        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3])
+    }
+
+    private fun clean(name: String) = name.replace('|', ' ').replace('\n', ' ').trim()
+}

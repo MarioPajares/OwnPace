@@ -32,7 +32,7 @@ fun ProgressScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String
     val inPlan = data.logs.values.filter { plan.isEmpty || it.workoutId in workouts }
     val logged = inPlan
         .filter { it.meters > 0 }
-        .mapNotNull { log -> dateOf(log, workouts[log.workoutId])?.let { it to log } }
+        .mapNotNull { log -> dateOf(log, workouts[log.workoutId], data.moves)?.let { it to log } }
         .sortedByDescending { it.first }
     val since = minOf(plan.start, today, logged.lastOrNull()?.first ?: today)
 
@@ -80,9 +80,10 @@ fun ProgressScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String
     }
 }
 
-/** Results of an earlier plan were identified by their date. */
-fun dateOf(log: RunLog, workout: Workout?): LocalDate? =
-    workout?.date ?: log.startedAt?.toLocalDate() ?: runCatching { LocalDate.parse(log.workoutId) }.getOrNull()
+/** Results of an earlier plan have ids ending in their planned date. */
+fun dateOf(log: RunLog, workout: Workout?, moves: Map<String, LocalDate> = emptyMap()): LocalDate? =
+    workout?.date ?: log.startedAt?.toLocalDate() ?: moves[log.workoutId]
+        ?: runCatching { LocalDate.parse(log.workoutId.takeLast(10)) }.getOrNull()
 
 @Composable
 private fun WeekChart(planned: List<Int>, done: List<Int>, current: Int) {

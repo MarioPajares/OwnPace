@@ -48,6 +48,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun delete(workoutId: String) { viewModelScope.launch { repository.deleteLog(workoutId) } }
     fun move(workoutId: String, date: LocalDate) = move(mapOf(workoutId to date))
 
+    /** Also removes the pending workouts from the watch. */
+    fun cancelPlan() {
+        viewModelScope.launch {
+            repository.cancelPlan()
+            updateCoros()
+        }
+    }
+
     /** Progress of the COROS update after a change; null when there is nothing to report. */
     var sync by mutableStateOf<SendState?>(null)
         private set
