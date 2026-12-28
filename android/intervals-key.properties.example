@@ -1,0 +1,4 @@
+# Copy this file to intervals-key.properties (same folder) and paste your own key.
+# Get it in Intervals.icu: Settings > Developer Settings > API key.
+# Never commit your real key. Note that it is embedded in the APK you build, so do not share that APK.
+INTERVALS_API_KEY=

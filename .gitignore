@@ -1,0 +1,11 @@
+.DS_Store
+*.fit
+*.jks
+*.keystore
+intervals-key.properties
+local.properties
+.gradle/
+.kotlin/
+.idea/
+build/
+*.iml

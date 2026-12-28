@@ -1,0 +1,83 @@
+package com.ownpace.app.domain
+
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
+
+enum class Kind { EASY, INTERVALS, HILLS, THRESHOLD, HALF_PACE, LONG, RACE, PROGRESSIVE, OVER_UNDERS, BROKEN_MILES, HOTSPOT, LONG_PROGRESSIVE }
+
+enum class StepType {
+    WARMUP, FAST, JOG, COOLDOWN, EASY, LONG, RACE, THRESHOLD, HALF, TO_HILLS, UPHILL, DOWNHILL, FROM_HILLS, STEADY, REST;
+
+    /** Hills are run by effort: they have no target pace. */
+    val byEffort: Boolean get() = this == UPHILL || this == DOWNHILL
+}
+
+
+
+/** Paces in seconds per kilometre. */
+data class Step(
+    val type: StepType, val meters: Int, val pace: Int, val fastest: Int, val slowest: Int,
+    /** Seconds of walking rest; only for REST steps, which add no distance. */
+    val rest: Int = 0,
+) {
+    val seconds: Int get() = if (type == StepType.REST) rest else (meters * pace / 1000.0).roundToInt()
+}
+
+enum class Section { WARMUP, MAIN, COOLDOWN }
+
+data class Block(val section: Section, val steps: List<Step>, val repeats: Int = 1)
+
+data class Workout(
+    /** Stable identifier: the originally planned date. */
+    val id: String,
+    val date: LocalDate,
+    val week: Int,
+    val kind: Kind,
+    val blocks: List<Block>,
+) {
+    /** Every step in order, with repeats unrolled. */
+    val steps: List<Step> get() = blocks.flatMap { b -> List(b.repeats) { b.steps }.flatten() }
+    val meters: Int get() = steps.sumOf { it.meters }
+    val seconds: Int get() = steps.sumOf { it.seconds }
+    /** Pace of the first main step; null for hills. */
+    val mainPace: Int? get() {
+        // In these long runs the easy opening pace leads, not the fast section.
+        val block = if (kind == Kind.HOTSPOT || kind == Kind.LONG_PROGRESSIVE) blocks.firstOrNull()
+        else blocks.firstOrNull { it.section == Section.MAIN }
+        return block?.steps?.first()?.takeUnless { it.type.byEffort }?.pace
+    }
+    val intervals: Block? get() = blocks.firstOrNull { it.repeats > 1 }
+}
+
+data class Plan(val start: LocalDate, val weeks: Int, val workouts: List<Workout>) {
+    val isEmpty: Boolean get() = workouts.isEmpty()
+    val raceDate: LocalDate? get() = workouts.firstOrNull { it.kind == Kind.RACE }?.date
+
+    /** Week (from 1) of a date, clamped to the plan's weeks. */
+    fun weekOf(date: LocalDate): Int =
+        (Math.floorDiv(ChronoUnit.DAYS.between(start, date), 7L).toInt() + 1).coerceIn(1, maxOf(weeks, 1))
+
+    fun weekStart(week: Int): LocalDate = start.plusWeeks(week - 1L)
+    fun inWeek(week: Int): List<Workout> = workouts.filter { it.week == week }.sortedBy { it.date }
+    fun on(date: LocalDate): Workout? = workouts.firstOrNull { it.date == date }
+    fun nextAfter(date: LocalDate): Workout? = workouts.filter { it.date > date }.minByOrNull { it.date }
+
+    /** Applies the workouts moved to another day (id -> new date). */
+    fun withMoves(moves: Map<String, LocalDate>): Plan =
+        copy(workouts = workouts.map { w -> moves[w.id]?.let { w.copy(date = it) } ?: w })
+
+    /** Changes needed to move a workout to another day; if taken, the two swap. */
+    fun movesFor(id: String, date: LocalDate): Map<String, LocalDate> {
+        val workout = workouts.first { it.id == id }
+        val other = on(date)?.takeIf { it.id != id }
+        return buildMap {
+            put(id, date)
+            if (other != null) put(other.id, workout.date)
+        }
+    }
+
+    /** Free days of the same week a workout can be moved to. */
+    fun freeDaysFor(workout: Workout): List<LocalDate> =
+        (0L..6L).map { weekStart(workout.week).plusDays(it) }.filter { on(it) == null }
+}
