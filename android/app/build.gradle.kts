@@ -47,4 +47,6 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.4")
     implementation("androidx.datastore:datastore-preferences:1.2.1")
     testImplementation("junit:junit:4.13.2")
+    // Android's org.json is only a stub in local unit tests.
+    testImplementation("org.json:json:20240303")
 }

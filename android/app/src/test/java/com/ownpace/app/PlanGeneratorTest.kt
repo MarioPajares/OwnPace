@@ -54,6 +54,58 @@ class PlanGeneratorTest {
         assertTrue(plan.workouts.filter { it.kind == Kind.HILLS }.all { it.date.dayOfWeek == DayOfWeek.WEDNESDAY })
     }
 
+    @Test fun `workouts fall on the chosen days with the long run where asked`() {
+        val days = setOf(DayOfWeek.TUESDAY, DayOfWeek.FRIDAY, DayOfWeek.SUNDAY)
+        val race = today.plusWeeks(12).plusDays(5)
+        val plan = PlanGenerator.generate(
+            RaceDistance.HALF, race, RaceDistance.TEN_K, 2880, "", today, 1,
+            TrainingDays(days, DayOfWeek.SUNDAY),
+        )
+        val training = plan.workouts.filter { it.kind != Kind.RACE }
+        assertTrue(training.all { it.date.dayOfWeek in days })
+        assertTrue(training.filter { it.kind == Kind.LONG }.all { it.date.dayOfWeek == DayOfWeek.SUNDAY })
+        assertTrue(training.filter { it.kind == Kind.HILLS }.all { it.date.dayOfWeek == DayOfWeek.TUESDAY })
+    }
+
+    @Test fun `any choice of days leaves the day before the race free`() {
+        for (day in DayOfWeek.entries) {
+            val training = TrainingDays(DayOfWeek.entries.filter { it != day }.toSet(), day.plus(1))
+            for (extra in 0L..6L) {
+                val race = today.plusWeeks(10).plusDays(extra)
+                val plan = PlanGenerator.generate(
+                    RaceDistance.TEN_K, race, RaceDistance.TEN_K, 2880, "", today, 1, training,
+                )
+                assertTrue(plan.workouts.none { it.date == race.minusDays(1) })
+                assertEquals(plan.workouts.size, plan.workouts.map { it.date }.toSet().size)
+            }
+        }
+    }
+
+    private fun fit(fitness: Fitness) = PlanGenerator.generate(
+        RaceDistance.HALF, today.plusWeeks(12).plusDays(5), RaceDistance.TEN_K, 2880, "", today, 1,
+        TrainingDays.DEFAULT, fitness,
+    )
+
+    private fun Plan.longRuns() = workouts.filter { it.kind == Kind.LONG }.map { it.meters }
+
+    @Test fun `the long run starts near the longest one already done`() {
+        assertTrue(fit(Fitness(longestKm = 5)).longRuns().first() <= 7000)
+    }
+
+    @Test fun `little weekly running and an injury lower the load`() {
+        val usual = fit(Fitness()).longRuns().first()
+        assertTrue(fit(Fitness(weeklyKm = 15)).longRuns().first() < usual)
+        val injured = fit(Fitness(injured = true))
+        assertTrue(injured.longRuns().first() < usual)
+        assertTrue(injured.workouts.none { it.kind == Kind.HILLS })
+    }
+
+    @Test fun `a goal time sets the race pace only`() {
+        val plan = fit(Fitness(goalSeconds = 6000))
+        assertEquals(284, plan.paces!!.goal)
+        assertEquals(fit(Fitness()).paces!!.easy, plan.paces!!.easy)
+    }
+
     @Test fun `results must be humanly possible`() {
         assertTrue(PlanGenerator.isPlausible(RaceDistance.FIVE_K, 1500))
         assertFalse(PlanGenerator.isPlausible(RaceDistance.MARATHON, 1500))

@@ -45,11 +45,9 @@ fun TodayScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -
                     Text(stringResource(R.string.no_plan), style = MaterialTheme.typography.headlineSmall)
                 } else if (upcoming) {
                     Text(stringResource(R.string.starts_on, plan.start.dayMonth()), style = MaterialTheme.typography.headlineSmall)
-                    Muted(stringResource(R.string.starts_hint))
                 } else if (workout == null) {
                     val finished = next == null
                     Text(stringResource(if (finished) R.string.plan_finished else R.string.rest_day), style = MaterialTheme.typography.headlineSmall)
-                    Muted(stringResource(if (finished) R.string.plan_finished_hint else R.string.rest_hint))
                 } else {
                     KindTag(workout.kind)
                     Text(title(workout), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineSmall)
