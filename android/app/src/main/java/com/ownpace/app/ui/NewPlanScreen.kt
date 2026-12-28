@@ -2,10 +2,10 @@ package com.ownpace.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,9 +25,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ownpace.app.R
+import com.ownpace.app.data.CatalogRace
 import com.ownpace.app.domain.*
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.time.format.TextStyle
 
 @Composable
 fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCreate: (Plan) -> Unit) {
@@ -43,48 +46,75 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     var interval by rememberSaveable { mutableStateOf("") }
     var goal by rememberSaveable { mutableStateOf("") }
 
+    var weekly by rememberSaveable { mutableStateOf("") }
+    var longest by rememberSaveable { mutableStateOf("") }
+    var goalTime by rememberSaveable { mutableStateOf("") }
+    var injured by rememberSaveable { mutableStateOf(false) }
+
     val seconds = parseClock(clockFromDigits(time))?.takeIf { PlanGenerator.isPlausible(reference, it) }
     val tooSoon = !own && date?.let { PlanGenerator.weeksUntil(today, it) < target.minWeeks } == true
     val typed = listOf(easy, threshold, interval, goal).map { parsePace(clockFromDigits(it)) }
     val paces = if (typed.all { it != null }) Paces(typed[0]!!, typed[1]!!, typed[2]!!, typed[3]!!) else null
 
-    // Three steps: how to build the plan, what you can run today, and the race.
+    // Bit 0 is Monday. The default is the plan's usual four days.
+    var days by rememberSaveable { mutableIntStateOf(bits(TrainingDays.DEFAULT.days)) }
+    var longRun by rememberSaveable { mutableStateOf(TrainingDays.DEFAULT.longRun) }
+    val chosenDays = DayOfWeek.entries.filter { days and bit(it) != 0 }.toSet()
+
+    val goalSeconds = parseClock(clockFromDigits(goalTime))?.takeIf { PlanGenerator.isPlausible(target, it) }
+    val goalWrong = goalTime.isNotEmpty() && goalSeconds == null
+    // A goal well beyond what the recent result predicts is worth a warning, not a block.
+    val predicted = seconds?.let { PlanGenerator.predict(reference.meters, it, target.meters) }
+    val goalTooFast = goalSeconds != null && predicted != null && goalSeconds < predicted * 0.92
+
+    // The race, then what you can run today, your training, then your days. An own plan is filled in by hand, so it has no days step.
     var step by rememberSaveable { mutableIntStateOf(0) }
+    var race by remember { mutableStateOf<CatalogRace?>(null) }
     fun goTo(next: Int) {
         step = next
         tried = false
     }
     BackHandler(enabled = step > 0) { goTo(step - 1) }
+    val steps = if (own) 2 else 4
+
+    fun create() {
+        val raceDate = date ?: return
+        val id = System.currentTimeMillis()
+        if (tooSoon) return
+        if (own) {
+            paces?.let { onCreate(PlanGenerator.blank(target, raceDate, it, name, today, id)) }
+        } else if (seconds != null && chosenDays.size >= TrainingDays.MIN) {
+            val training = TrainingDays(chosenDays, longRun)
+            val fitness = Fitness(weekly.toIntOrNull(), longest.toIntOrNull(), goalSeconds, injured)
+            onCreate(PlanGenerator.generate(target, raceDate, reference, seconds, name, today, id, training, fitness))
+        }
+    }
 
     Screen(actions = {
-        if (step == 1) {
-            PrimaryButton(stringResource(R.string.next_step)) {
-                tried = true
-                if (if (own) paces != null else seconds != null) goTo(2)
+        val last = step == steps - 1
+        PrimaryButton(stringResource(if (last) R.string.create_plan else R.string.next_step)) {
+            tried = true
+            val ready = when (step) {
+                0 -> name.isNotBlank() && date != null
+                1 -> if (own) paces != null else seconds != null && !tooSoon
+                2 -> !goalWrong
+                else -> true
             }
-        } else if (step == 2) {
-            PrimaryButton(stringResource(R.string.create_plan)) {
-                tried = true
-                val raceDate = date
-                val id = System.currentTimeMillis()
-                if (raceDate != null && !tooSoon) {
-                    if (own) {
-                        paces?.let { onCreate(PlanGenerator.blank(target, raceDate, it, name, today, id)) }
-                    } else if (seconds != null) {
-                        onCreate(PlanGenerator.generate(target, raceDate, reference, seconds, name, today, id))
-                    }
-                }
+            if (ready) {
+                if (last) create() else goTo(step + 1)
             }
         }
     }) {
-        BackRow(stringResource(R.string.step_of, step + 1, STEPS)) { if (step == 0) onBack() else goTo(step - 1) }
-        StepProgress(step)
+        BackRow(stringResource(R.string.step_of, step + 1, steps)) { if (step == 0) onBack() else goTo(step - 1) }
+        StepProgress(step, steps)
         Text(
             stringResource(
-                when (step) {
-                    0 -> R.string.how_to_plan
-                    1 -> if (own) R.string.your_paces else R.string.recent_result
-                    else -> R.string.target_race
+                when {
+                    step == 0 -> R.string.target_race
+                    step == 2 -> R.string.your_training
+                    step == 3 -> R.string.your_days
+                    own -> R.string.your_paces
+                    else -> R.string.recent_result
                 },
             ),
             Modifier.padding(top = 20.dp, bottom = 20.dp),
@@ -92,13 +122,31 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            when {
-                step == 0 -> {
-                    ModeCard(R.string.plan_automatic, R.string.plan_automatic_help) { own = false; goTo(1) }
-                    ModeCard(R.string.plan_own, R.string.plan_own_help) { own = true; goTo(1) }
-                    if (replaces) Muted(stringResource(R.string.replaces_plan))
+            if (step == 0) {
+                if (replaces) Muted(stringResource(R.string.replaces_plan))
+                DistanceChoice(target) {
+                    // A race picked for one distance does not belong to another.
+                    if (it != target && race != null) {
+                        race = null
+                        name = ""
+                        date = null
+                    }
+                    target = it
                 }
-                step == 1 && own -> {
+                val half = when (target) {
+                    RaceDistance.HALF -> true
+                    RaceDistance.MARATHON -> false
+                    else -> null
+                }
+                RaceField(half, name, { name = it }, race, missing = tried && name.isBlank()) {
+                    race = it
+                    if (it != null) date = it.date
+                }
+                DateButton(date, today) { date = it }
+                if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
+                if (tried && date == null) Text(stringResource(R.string.date_error), color = Line.Error)
+            } else if (step == 1) {
+                if (own) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PaceField(easy, { easy = it }, R.string.tag_easy, tried, Modifier.weight(1f))
                         PaceField(threshold, { threshold = it }, R.string.tag_threshold, tried, Modifier.weight(1f))
@@ -107,9 +155,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                         PaceField(interval, { interval = it }, R.string.intervals_name, tried, Modifier.weight(1f))
                         PaceField(goal, { goal = it }, R.string.tag_race_pace, tried, Modifier.weight(1f))
                     }
-                    Muted(stringResource(R.string.paces_unit))
-                }
-                step == 1 -> {
+                } else {
                     DistanceChoice(reference) { reference = it }
                     OutlinedTextField(
                         time, { time = digitsOnly(it, 6) },
@@ -122,46 +168,107 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                         supportingText = if (tried && seconds == null) ({ Text(stringResource(R.string.result_error)) }) else null,
                         shape = RoundedCornerShape(12.dp),
                     )
-                }
-                else -> {
-                    DistanceChoice(target) { target = it }
-                    DateButton(date, today) { date = it }
                     if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
-                    if (tried && date == null) Text(stringResource(R.string.date_error), color = Line.Error)
-                    OutlinedTextField(
-                        name, { name = it.take(40) },
-                        Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.race_name)) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                    )
                 }
+                TextButton(onClick = { own = !own; tried = false }) {
+                    Text(stringResource(if (own) R.string.use_result else R.string.use_own_paces))
+                }
+            } else if (step == 2) {
+                NumberField(weekly, { weekly = it }, R.string.weekly_km)
+                NumberField(longest, { longest = it }, R.string.longest_km)
+                OutlinedTextField(
+                    goalTime, { goalTime = digitsOnly(it, 6) },
+                    Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.goal_time)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    visualTransformation = ClockTransformation,
+                    singleLine = true,
+                    isError = goalWrong,
+                    supportingText = if (goalWrong) ({ Text(stringResource(R.string.result_error)) }) else null,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                if (goalTooFast) {
+                    Text(stringResource(R.string.goal_too_fast, clock(predicted!!)), color = Line.Error)
+                }
+                Row(
+                    Modifier.fillMaxWidth().toggleable(value = injured, role = Role.Switch) { injured = it },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.injured), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Switch(checked = injured, onCheckedChange = null)
+                }
+            } else {
+                SectionTitle(stringResource(R.string.running_days))
+                DayPicker(chosenDays, enabled = { it in chosenDays || chosenDays.size < TrainingDays.MAX }) {
+                    days = days xor bit(it)
+                    // The long run moves to the last training day when its own is removed.
+                    if (days and bit(longRun) == 0) {
+                        longRun = DayOfWeek.entries.lastOrNull { day -> days and bit(day) != 0 } ?: longRun
+                    }
+                }
+                if (chosenDays.size < TrainingDays.MIN) {
+                    Text(stringResource(R.string.days_error, TrainingDays.MIN), color = Line.Error)
+                }
+                SectionTitle(stringResource(R.string.long_run_day))
+                DayPicker(setOf(longRun).intersect(chosenDays), enabled = { it in chosenDays }) { longRun = it }
             }
         }
     }
 }
 
-private const val STEPS = 3
-
 @Composable
-private fun StepProgress(step: Int) {
+private fun NumberField(value: String, onChange: (String) -> Unit, label: Int) {
+    OutlinedTextField(
+        value, { onChange(digitsOnly(it, 3)) },
+        Modifier.fillMaxWidth(),
+        label = { Text(stringResource(label)) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+    )
+}
+
+private fun bit(day: DayOfWeek) = 1 shl (day.value - 1)
+
+private fun bits(days: Set<DayOfWeek>) = days.fold(0) { all, day -> all or bit(day) }
+
+/** The seven weekdays as round toggles, Monday first. */
+@Composable
+private fun DayPicker(selected: Set<DayOfWeek>, enabled: (DayOfWeek) -> Boolean, onToggle: (DayOfWeek) -> Unit) {
+    val letters = stringResource(R.string.week_letters)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(STEPS) {
-            Box(Modifier.weight(1f).height(6.dp).background(if (it <= step) Line.Now else Line.Raised, CircleShape))
+        DayOfWeek.entries.forEach { day ->
+            val chosen = day in selected
+            val name = day.getDisplayName(TextStyle.FULL, appLocale)
+            Box(
+                Modifier.weight(1f)
+                    .aspectRatio(1f)
+                    .clip(CircleShape)
+                    .background(if (chosen) Line.Now else Line.Raised)
+                    .toggleable(value = chosen, enabled = enabled(day), role = Role.Checkbox) { onToggle(day) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    letters[day.value - 1].toString(),
+                    Modifier.clearAndSetSemantics { contentDescription = name },
+                    color = when {
+                        chosen -> Line.OnNow
+                        enabled(day) -> Line.Text
+                        else -> Line.Divider
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
         }
     }
 }
 
-/** A way of building the plan; tapping it moves to the next step. */
 @Composable
-private fun ModeCard(title: Int, help: Int, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(Line.Raised).clickable(role = Role.Button, onClick = onClick).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
-        Muted(stringResource(help))
+private fun StepProgress(step: Int, steps: Int) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(steps) {
+            Box(Modifier.weight(1f).height(6.dp).background(if (it <= step) Line.Now else Line.Raised, CircleShape))
+        }
     }
 }
 
@@ -181,29 +288,10 @@ private val ClockTransformation = VisualTransformation { text ->
     )
 }
 
-/** One numbered step of the form, on a raised card. */
-@Composable
-private fun StepCard(number: Int, title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(top = 12.dp)
-            .background(Line.Raised, RoundedCornerShape(20.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(28.dp).background(Line.Now, CircleShape), contentAlignment = Alignment.Center) {
-                Text("$number", color = Line.OnNow, style = MaterialTheme.typography.titleMedium)
-            }
-            Text(title, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
-        }
-        content()
-    }
-}
-
 /** The four distances in one bar, with the full name of the chosen one below. */
 @Composable
 fun DistanceChoice(selected: RaceDistance, onSelect: (RaceDistance) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column {
         Row(
             Modifier.fillMaxWidth()
                 .background(Line.Raised, RoundedCornerShape(14.dp))
@@ -230,10 +318,6 @@ fun DistanceChoice(selected: RaceDistance, onSelect: (RaceDistance) -> Unit) {
                 }
             }
         }
-        val full = stringResource(raceName(selected))
-        // "10K" is already on the bar, so the short distances only spell out the kilometres.
-        val caption = if (selected.meters <= 10_000) distance(selected.meters) else "$full · ${distance(selected.meters)}"
-        Muted(caption, Modifier.align(Alignment.CenterHorizontally))
     }
 }
 

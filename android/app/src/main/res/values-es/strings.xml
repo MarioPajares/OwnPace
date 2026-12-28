@@ -18,10 +18,8 @@
     <string name="see_workout">Ver entreno</string>
     <string name="see_next">Ver el siguiente entreno</string>
     <string name="rest_day">Día de descanso</string>
-    <string name="rest_hint">Hoy toca recuperar.</string>
     <string name="rest">Descanso</string>
     <string name="plan_finished">Plan terminado</string>
-    <string name="plan_finished_hint">No quedan entrenos en este plan.</string>
     <string name="next">Siguiente</string>
     <string name="next_line">%1$s: %2$s</string>
     <string name="min_approx">min aprox.</string>
@@ -47,13 +45,6 @@
     <string name="step_fast">%1$s fuertes</string>
     <string name="step_jog">%1$s de trote</string>
     <string name="step_race">%1$s a ritmo de carrera</string>
-    <string name="note_warmup">Debes poder hablar</string>
-    <string name="note_fast">Ritmo constante</string>
-    <string name="note_jog">Recupera el aliento</string>
-    <string name="note_cooldown">Baja pulsaciones</string>
-    <string name="note_easy">Cómodo de principio a fin</string>
-    <string name="note_long">Guarda fuerzas para el final</string>
-    <string name="note_race">Sal con calma y remata</string>
     <string name="mark_done">Marcar como hecho</string>
     <string name="edit_result">Editar resultado</string>
     <string name="move_day">Mover a otro día</string>
@@ -122,7 +113,6 @@
 
     <string name="soon_title">Tu plan</string>
     <string name="starts_on">Empieza el %1$s</string>
-    <string name="starts_hint">Hasta entonces, rodajes suaves.</string>
     <string name="intervals_name">Intervals</string>
     <string name="threshold_name">Threshold</string>
     <string name="by_feel">por sensaciones</string>
@@ -130,9 +120,6 @@
     <string name="tag_threshold">Umbral</string>
     <string name="step_uphill">%1$s de subida</string>
     <string name="step_downhill">%1$s de bajada</string>
-    <string name="note_threshold">Exigente pero controlado</string>
-    <string name="note_uphill">Fuerte sin esprintar, zancada corta</string>
-    <string name="note_downhill">Suave y controlando</string>
     <string name="cue_threshold">Umbral</string>
     <string name="cue_uphill">Subida</string>
     <string name="cue_downhill">Bajada</string>
@@ -148,7 +135,6 @@
     <string name="desc_at">%1$s at %2$s /km</string>
     <string name="cue_rest">Descanso</string>
     <string name="step_rest">%1$d s de descanso caminando</string>
-    <string name="note_rest">Camina y recupera</string>
     <string name="save_changes">Guardar cambios</string>
     <string name="unsaved_changes">Cambios sin guardar</string>
     <string name="desc_jog">%1$s jog</string>
@@ -177,7 +163,6 @@
     <string name="long_run_goal">Tirada larga a ritmo de carrera</string>
     <string name="race_pace_name">Ritmo de carrera</string>
     <string name="tag_race_pace">Ritmo de carrera</string>
-    <string name="note_goal">Tu ritmo objetivo</string>
     <string name="cue_goal">Ritmo de carrera</string>
     <string name="step_goal">%1$s a ritmo de carrera</string>
     <string name="hills_title">Cuestas %1$d × %2$s</string>
@@ -194,10 +179,7 @@
     <string name="pick_race_date">Elegir la fecha de la carrera</string>
     <string name="date_error">Elige la fecha de la carrera</string>
     <string name="too_soon">Necesitas al menos %1$d semanas para esta distancia.</string>
-    <string name="race_name">Nombre de la carrera (opcional)</string>
     <string name="accept">Aceptar</string>
-    <string name="plan_automatic">Según mi marca</string>
-    <string name="plan_own">Mi propio plan</string>
     <string name="your_paces">Tus ritmos</string>
     <string name="pace_error">Escribe un ritmo como 5:15</string>
     <string name="add_workout">Añadir entreno</string>
@@ -211,10 +193,25 @@
     <string name="warmup_label">Calentamiento (km)</string>
     <string name="cooldown_label">Enfriamiento (km)</string>
     <string name="copy_week">Copiar a la semana siguiente</string>
-    <string name="paces_unit">Ritmos en minutos por kilómetro.</string>
     <string name="step_of">Paso %1$d de %2$d</string>
-    <string name="how_to_plan">¿Cómo quieres planificarlo?</string>
     <string name="next_step">Siguiente</string>
-    <string name="plan_automatic_help">Dinos una marca reciente y tu carrera. Te damos el plan entero.</string>
-    <string name="plan_own_help">Pon tus ritmos y añade tú cada entreno.</string>
+    <string name="race_source">Fuente: Run My Pace</string>
+    <string name="climb">+%1$d m</string>
+    <string name="heights_range">Entre %1$d y %2$d m de altitud</string>
+    <string name="use_own_paces">Prefiero poner mis ritmos</string>
+    <string name="use_result">Usar una marca reciente</string>
+    <string name="race_name">Nombre de la carrera</string>
+    <string name="name_error">Escribe el nombre de la carrera</string>
+    <string name="search_failed">No se ha podido buscar.</string>
+    <string name="no_races">Sin resultados.</string>
+    <string name="your_days">Tus días</string>
+    <string name="running_days">¿Qué días quieres correr?</string>
+    <string name="long_run_day">Día de la tirada larga</string>
+    <string name="days_error">Elige al menos %1$d días</string>
+    <string name="your_training">Tu entrenamiento</string>
+    <string name="weekly_km">Kilómetros por semana (opcional)</string>
+    <string name="longest_km">Tirada más larga reciente en km (opcional)</string>
+    <string name="goal_time">Tiempo objetivo (opcional)</string>
+    <string name="injured">Lesión o molestias recientes</string>
+    <string name="goal_too_fast">Mucho más rápido de lo que indica tu marca (%1$s).</string>
 </resources>

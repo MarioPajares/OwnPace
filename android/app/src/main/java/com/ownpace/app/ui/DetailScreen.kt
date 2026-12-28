@@ -95,10 +95,7 @@ private fun BlockCard(block: Block) {
             block.steps.forEachIndexed { index, step ->
                 if (index > 0) HorizontalDivider(color = Line.Divider)
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stepName(step), style = MaterialTheme.typography.titleMedium)
-                        Muted(stepNote(step))
-                    }
+                    Text(stepName(step), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Column(horizontalAlignment = Alignment.End) {
                         if (step.type == StepType.REST) {
                             Text(clock(step.rest), style = MaterialTheme.typography.titleMedium)
@@ -128,23 +125,5 @@ private fun stepName(step: Step): String = if (step.type == StepType.REST) strin
         else -> R.string.step_easy
     },
     distance(step.meters),
-)
-
-@Composable
-private fun stepNote(step: Step): String = stringResource(
-    when (step.type) {
-        StepType.WARMUP -> R.string.note_warmup
-        StepType.FAST -> R.string.note_fast
-        StepType.THRESHOLD -> R.string.note_threshold
-        StepType.GOAL -> R.string.note_goal
-        StepType.REST -> R.string.note_rest
-        StepType.JOG -> R.string.note_jog
-        StepType.COOLDOWN -> R.string.note_cooldown
-        StepType.EASY -> R.string.note_easy
-        StepType.LONG -> R.string.note_long
-        StepType.RACE -> R.string.note_race
-        StepType.UPHILL -> R.string.note_uphill
-        StepType.DOWNHILL -> R.string.note_downhill
-    },
 )
 
