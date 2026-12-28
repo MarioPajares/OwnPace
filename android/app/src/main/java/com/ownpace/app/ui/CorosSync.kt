@@ -51,10 +51,9 @@ private fun description(workout: Workout, resources: Resources) = intervalsText(
                 StepType.JOG -> R.string.cue_jog
                 StepType.RACE -> R.string.cue_race
                 StepType.THRESHOLD -> R.string.cue_threshold
-                StepType.HALF -> R.string.cue_half
+                StepType.GOAL -> R.string.cue_goal
                 StepType.UPHILL -> R.string.cue_uphill
                 StepType.DOWNHILL -> R.string.cue_downhill
-                StepType.STEADY -> R.string.cue_steady
                 StepType.REST -> R.string.cue_rest
                 else -> R.string.cue_easy
             },

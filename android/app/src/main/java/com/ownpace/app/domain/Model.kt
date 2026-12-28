@@ -4,10 +4,10 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
-enum class Kind { EASY, INTERVALS, HILLS, THRESHOLD, HALF_PACE, LONG, RACE, PROGRESSIVE, OVER_UNDERS, BROKEN_MILES, HOTSPOT, LONG_PROGRESSIVE }
+enum class Kind { EASY, INTERVALS, HILLS, THRESHOLD, RACE_PACE, LONG, RACE }
 
 enum class StepType {
-    WARMUP, FAST, JOG, COOLDOWN, EASY, LONG, RACE, THRESHOLD, HALF, TO_HILLS, UPHILL, DOWNHILL, FROM_HILLS, STEADY, REST;
+    WARMUP, FAST, JOG, COOLDOWN, EASY, LONG, RACE, THRESHOLD, GOAL, UPHILL, DOWNHILL, REST;
 
     /** Hills are run by effort: they have no target pace. */
     val byEffort: Boolean get() = this == UPHILL || this == DOWNHILL
@@ -43,14 +43,17 @@ data class Workout(
     /** Pace of the first main step; null for hills. */
     val mainPace: Int? get() {
         // In these long runs the easy opening pace leads, not the fast section.
-        val block = if (kind == Kind.HOTSPOT || kind == Kind.LONG_PROGRESSIVE) blocks.firstOrNull()
+        val block = if (kind == Kind.LONG) blocks.firstOrNull()
         else blocks.firstOrNull { it.section == Section.MAIN }
         return block?.steps?.first()?.takeUnless { it.type.byEffort }?.pace
     }
     val intervals: Block? get() = blocks.firstOrNull { it.repeats > 1 }
 }
 
-data class Plan(val start: LocalDate, val weeks: Int, val workouts: List<Workout>, val name: String = "") {
+/** Training paces in seconds per kilometre; [goal] is the race pace. */
+data class Paces(val easy: Int, val threshold: Int, val interval: Int, val goal: Int)
+
+data class Plan(val start: LocalDate, val weeks: Int, val workouts: List<Workout>, val name: String = "", val paces: Paces? = null) {
     val isEmpty: Boolean get() = workouts.isEmpty()
     val raceDate: LocalDate? get() = workouts.firstOrNull { it.kind == Kind.RACE }?.date
 

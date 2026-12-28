@@ -58,7 +58,10 @@ fun PlanScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) ->
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        plan.raceDate?.let { Muted(stringResource(R.string.race_on, it.dayMonth()), Modifier.padding(top = 4.dp)) }
+        plan.raceDate?.let {
+            val text = if (plan.name.isBlank()) stringResource(R.string.race_on, it.dayMonth()) else "${plan.name}, ${it.dayMonth()}"
+            Muted(text, Modifier.padding(top = 4.dp))
+        }
         Text(stringResource(R.string.plan_title), style = MaterialTheme.typography.headlineLarge)
 
         if (plan.isEmpty) {
@@ -97,7 +100,7 @@ fun PlanScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) ->
                             else -> Line.Divider
                         }
                         Box(Modifier.fillMaxWidth().height(6.dp).background(color, CircleShape))
-                        Text("$n", color = if (n == week) Line.Text else Line.Muted, style = MaterialTheme.typography.labelSmall)
+                        Text(if (plan.weeks <= 14 || n % 2 == 1) "$n" else "", maxLines = 1, color = if (n == week) Line.Text else Line.Muted, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }

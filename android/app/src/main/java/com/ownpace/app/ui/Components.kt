@@ -81,10 +81,8 @@ fun kindLabel(kind: Kind) = stringResource(
         Kind.INTERVALS -> R.string.tag_speed
         Kind.HILLS -> R.string.tag_hills
         Kind.THRESHOLD -> R.string.tag_threshold
-        Kind.HALF_PACE -> R.string.tag_half
-        Kind.LONG, Kind.HOTSPOT, Kind.LONG_PROGRESSIVE -> R.string.tag_endurance
-        Kind.PROGRESSIVE, Kind.OVER_UNDERS -> R.string.tag_tempo
-        Kind.BROKEN_MILES -> R.string.tag_speed
+        Kind.RACE_PACE -> R.string.tag_race_pace
+        Kind.LONG -> R.string.tag_endurance
         Kind.RACE -> R.string.tag_race
     },
 )
@@ -102,21 +100,28 @@ fun title(workout: Workout, resources: Resources): String {
     val main = workout.intervals ?: workout.blocks.firstOrNull { it.section == Section.MAIN }
     val reps = main?.repeats ?: 1
     val meters = main?.steps?.first()?.meters ?: 0
-    fun name(base: String) = if (reps > 1) "$base $reps × ${englishDistance(meters)}" else "$base ${englishDistance(meters)}"
+    fun name(base: Int) = resources.getString(base).let {
+        if (reps > 1) "$it $reps × ${englishDistance(meters)}" else "$it ${englishDistance(meters)}"
+    }
     return when (workout.kind) {
         Kind.EASY -> resources.getString(R.string.easy_run)
-        Kind.LONG -> resources.getString(if (workout.intervals != null) R.string.long_run_half else R.string.long_run)
-        Kind.RACE -> resources.getString(R.string.race)
-        Kind.INTERVALS -> name(resources.getString(R.string.intervals_name))
-        Kind.HILLS -> resources.getString(R.string.hills_title, reps)
-        Kind.THRESHOLD -> name(resources.getString(R.string.threshold_name))
-        Kind.HALF_PACE -> name(resources.getString(R.string.half_name))
-        Kind.PROGRESSIVE -> resources.getString(R.string.progressive_title, englishDistance(main?.steps?.sumOf { it.meters } ?: 0))
-        Kind.OVER_UNDERS -> resources.getString(R.string.over_unders_title, reps, englishDistance(main?.steps?.filter { it.type != StepType.JOG }?.sumOf { it.meters } ?: 0))
-        Kind.BROKEN_MILES -> resources.getString(R.string.broken_miles_title, reps)
-        Kind.HOTSPOT -> resources.getString(R.string.hotspot_title)
-        Kind.LONG_PROGRESSIVE -> resources.getString(R.string.long_progressive_title)
+        Kind.LONG -> resources.getString(
+            if (workout.steps.any { it.type == StepType.GOAL }) R.string.long_run_goal else R.string.long_run,
+        )
+        Kind.RACE -> resources.getString(raceName(RaceDistance.entries.firstOrNull { it.meters == workout.meters }))
+        Kind.INTERVALS -> name(R.string.intervals_name)
+        Kind.HILLS -> resources.getString(R.string.hills_title, reps, englishDistance(meters))
+        Kind.THRESHOLD -> name(R.string.threshold_name)
+        Kind.RACE_PACE -> name(R.string.race_pace_name)
     }
+}
+
+fun raceName(distance: RaceDistance?): Int = when (distance) {
+    RaceDistance.FIVE_K -> R.string.race_5k
+    RaceDistance.TEN_K -> R.string.race_10k
+    RaceDistance.HALF -> R.string.race_half
+    RaceDistance.MARATHON -> R.string.race_marathon
+    null -> R.string.race
 }
 
 @Composable
@@ -141,7 +146,7 @@ fun Profile(workout: Workout, modifier: Modifier = Modifier) {
     ) {
         workout.steps.forEach { step ->
             val (height, color) = when (step.type) {
-                StepType.FAST, StepType.RACE, StepType.THRESHOLD, StepType.HALF, StepType.UPHILL, StepType.STEADY -> 1f to Line.Now
+                StepType.FAST, StepType.RACE, StepType.THRESHOLD, StepType.GOAL, StepType.UPHILL -> 1f to Line.Now
                 StepType.JOG, StepType.DOWNHILL -> 0.3f to Line.Rail
                 StepType.REST -> 0.15f to Line.Rail
                 else -> 0.45f to Line.Rail

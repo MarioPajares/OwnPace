@@ -49,7 +49,7 @@ fun ProgressScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String
             WeekChart(planned, done, current)
             Row(Modifier.fillMaxWidth()) {
                 planned.indices.forEach {
-                    Text("${it + 1}", Modifier.weight(1f), color = Line.Muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
+                    Text(if (planned.size <= 14 || it % 2 == 0) "${it + 1}" else "", Modifier.weight(1f), maxLines = 1, color = Line.Muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
                 }
             }
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {

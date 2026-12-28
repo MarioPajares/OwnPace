@@ -110,9 +110,16 @@ fun App(viewModel: AppViewModel = viewModel()) {
             val open = { id: String -> nav.navigate("workout/$id") }
             NavHost(nav, startDestination = "today") {
                 composable("today") {
-                    TodayScreen(ui, open, onActivity = { nav.navigate("activity/$it") })
+                    TodayScreen(ui, open, onActivity = { nav.navigate("activity/$it") }, onNewPlan = { nav.navigate("new") })
                 }
                 composable("plan") { PlanScreen(ui, open, onActivity = { nav.navigate("activity/$it") }, onSave = viewModel::move) }
+                composable("new") {
+                    NewPlanScreen(
+                        ui.today, replaces = !ui.data.plan.isEmpty,
+                        onBack = { nav.popBackStack() },
+                        onCreate = { viewModel.savePlan(it); nav.popBackStack() },
+                    )
+                }
                 composable("coros") { CorosScreen(ui, onBack = { nav.popBackStack() }) }
                 composable("progress") {
                     ProgressScreen(ui, open, onActivity = { nav.navigate("activity/$it") })
@@ -150,6 +157,7 @@ fun App(viewModel: AppViewModel = viewModel()) {
             }
             if (tabs.any { it.route == route }) {
                 SettingsMenu(
+                    onNewPlan = { nav.navigate("new") },
                     onSend = { nav.navigate("coros") },
                     onImport = { viewModel.importRuns(asked = true) },
                     onCancelPlan = if (ui.data.plan.isEmpty) null else viewModel::cancelPlan,
@@ -162,7 +170,7 @@ fun App(viewModel: AppViewModel = viewModel()) {
 
 /** The actions that talk to the watch, top right. */
 @Composable
-private fun SettingsMenu(onSend: () -> Unit, onImport: () -> Unit, onCancelPlan: (() -> Unit)?, modifier: Modifier = Modifier) {
+private fun SettingsMenu(onNewPlan: () -> Unit, onSend: () -> Unit, onImport: () -> Unit, onCancelPlan: (() -> Unit)?, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf(false) }
     if (confirming && onCancelPlan != null) {
@@ -183,6 +191,7 @@ private fun SettingsMenu(onSend: () -> Unit, onImport: () -> Unit, onCancelPlan:
             Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.new_plan)) }, onClick = { open = false; onNewPlan() })
             DropdownMenuItem(text = { Text(stringResource(R.string.send_coros)) }, onClick = { open = false; onSend() })
             DropdownMenuItem(text = { Text(stringResource(R.string.import_runs)) }, onClick = { open = false; onImport() })
             if (onCancelPlan != null) {

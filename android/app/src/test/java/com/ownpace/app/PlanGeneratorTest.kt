@@ -1,0 +1,61 @@
+package com.ownpace.app
+
+import com.ownpace.app.domain.*
+import java.time.DayOfWeek
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PlanGeneratorTest {
+    private val today = LocalDate.of(2027, 1, 4)
+
+    private fun plan(target: RaceDistance, raceDate: LocalDate, seconds: Int = 2880) =
+        PlanGenerator.generate(target, raceDate, RaceDistance.TEN_K, seconds, "", today, 1)
+
+    @Test fun `every distance and weekday gives a sound plan`() {
+        for (target in RaceDistance.entries) {
+            for (extraDays in 0L..150L) {
+                val race = today.plusWeeks(target.minWeeks - 1L).plusDays(extraDays)
+                val plan = plan(target, race)
+                val at = "$target on $race"
+                assertEquals(at, race, plan.raceDate)
+                assertTrue(at, plan.weeks in target.minWeeks..PlanGenerator.MAX_WEEKS)
+                assertFalse(at, plan.start < today)
+                assertEquals(at, plan.workouts.size, plan.workouts.map { it.date }.toSet().size)
+                assertEquals(at, plan.workouts.size, plan.workouts.map { it.id }.toSet().size)
+                assertTrue(at, plan.workouts.all { it.date >= plan.start && it.date <= race })
+                assertTrue(at, plan.workouts.none { it.date == race.minusDays(1) })
+                assertTrue(at, plan.workouts.all { w -> w.meters > 0 && w.week == plan.weekOf(w.date) })
+                assertEquals(at, plan, PlanText.decode(PlanText.encode(plan)))
+            }
+        }
+    }
+
+    @Test fun `a faster result gives faster paces`() {
+        val fast = PlanGenerator.paces(RaceDistance.TEN_K, 2400, RaceDistance.HALF)
+        val slow = PlanGenerator.paces(RaceDistance.TEN_K, 3600, RaceDistance.HALF)
+        assertTrue(fast.easy < slow.easy && fast.goal < slow.goal)
+        assertTrue(fast.interval < fast.threshold && fast.threshold < fast.goal && fast.goal < fast.easy)
+    }
+
+    @Test fun `the goal pace of the reference distance is the reference pace`() {
+        assertEquals(288, PlanGenerator.paces(RaceDistance.TEN_K, 2880, RaceDistance.TEN_K).goal)
+    }
+
+    @Test fun `a race too close is rejected`() {
+        assertThrows(IllegalArgumentException::class.java) { plan(RaceDistance.MARATHON, today.plusWeeks(5)) }
+    }
+
+    @Test fun `quality days are on Wednesday`() {
+        val plan = plan(RaceDistance.HALF, today.plusWeeks(12).plusDays(6))
+        assertTrue(plan.workouts.filter { it.kind == Kind.HILLS }.all { it.date.dayOfWeek == DayOfWeek.WEDNESDAY })
+    }
+
+    @Test fun `results must be humanly possible`() {
+        assertTrue(PlanGenerator.isPlausible(RaceDistance.FIVE_K, 1500))
+        assertFalse(PlanGenerator.isPlausible(RaceDistance.MARATHON, 1500))
+    }
+}
