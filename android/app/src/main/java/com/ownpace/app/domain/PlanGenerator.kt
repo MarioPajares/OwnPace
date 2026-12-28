@@ -100,17 +100,20 @@ object PlanGenerator {
     fun generate(
         target: RaceDistance, raceDate: LocalDate, reference: RaceDistance, referenceSeconds: Int,
         name: String, today: LocalDate, id: Long, training: TrainingDays = TrainingDays.DEFAULT,
-        fitness: Fitness = Fitness(),
+        fitness: Fitness = Fitness(), course: Course = Course.custom(Terrain.FLAT),
     ): Plan {
         val available = weeksUntil(today, raceDate)
         require(available >= target.minWeeks) { "Not enough weeks: $available" }
         val weeks = minOf(available, MAX_WEEKS)
         val start = monday(raceDate).minusWeeks(weeks - 1L)
-        // Training paces come from the recent result; only the race pace follows the goal.
+        // Training paces come from the recent result. The goal is a race-day time, so on
+        // a hilly course the flat pace to train at is faster than the race itself.
         val paces = paces(reference, referenceSeconds, target).let { current ->
             val goal = fitness.goalSeconds ?: return@let current
-            current.copy(goal = (goal * 1000.0 / target.meters).roundToInt())
+            current.copy(goal = (goal / course.hill * 1000 / target.meters).roundToInt())
         }
+        val racePace = (paces.goal * course.hill).roundToInt()
+        val hillMeters = if (course.terrain == Terrain.HILLY) 400 else 300
         val volume = volume(target)
         // How the easy and long runs compare with what the runner already does in a week.
         val usual = (training.days.size - 2) * volume.easy.first + volume.long.first
@@ -141,9 +144,11 @@ object PlanGenerator {
 
             val monday = start.plusWeeks(index.toLong())
             val easy = WorkoutSpec(Kind.EASY, paces.easy, km(volume.easy))
-            val quality = when (index % 4) {
+            // A hilly race brings hills every other week instead of every fourth.
+            val hills = index % 4 == 0 || index % 4 == 2 && course.terrain != Terrain.FLAT
+            val quality = when (if (hills) 0 else index % 4) {
                 // Hills are the hardest on a sore leg.
-                0 -> if (fitness.injured) easy else WorkoutSpec(Kind.HILLS, hillPace, 300, reps(6..12))
+                0 -> if (fitness.injured) easy else WorkoutSpec(Kind.HILLS, hillPace, hillMeters, reps(6..12))
                 1 -> if (target == RaceDistance.FIVE_K) {
                     WorkoutSpec(Kind.INTERVALS, paces.interval, 400, reps(8..12), 60)
                 } else {
@@ -185,8 +190,8 @@ object PlanGenerator {
             }
             if (ChronoUnit.DAYS.between(date, raceDate) >= 2) add(weeks, date, spec)
         }
-        add(weeks, raceDate, WorkoutSpec(Kind.RACE, paces.goal, target.meters))
+        add(weeks, raceDate, WorkoutSpec(Kind.RACE, racePace, target.meters))
 
-        return Plan(start, weeks, workouts, name.trim(), paces)
+        return Plan(start, weeks, workouts, name.trim(), paces, course)
     }
 }

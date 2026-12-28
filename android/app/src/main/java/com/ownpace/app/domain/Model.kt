@@ -53,7 +53,15 @@ data class Workout(
 /** Training paces in seconds per kilometre; [goal] is the race pace. */
 data class Paces(val easy: Int, val threshold: Int, val interval: Int, val goal: Int)
 
-data class Plan(val start: LocalDate, val weeks: Int, val workouts: List<Workout>, val name: String = "", val paces: Paces? = null) {
+data class Plan(
+    val start: LocalDate,
+    val weeks: Int,
+    val workouts: List<Workout>,
+    val name: String = "",
+    val paces: Paces? = null,
+    /** The race course; own plans have none. */
+    val course: Course? = null,
+) {
     val isEmpty: Boolean get() = workouts.isEmpty()
     val raceDate: LocalDate? get() = workouts.firstOrNull { it.kind == Kind.RACE }?.date
 
