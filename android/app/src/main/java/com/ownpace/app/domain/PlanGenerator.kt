@@ -52,6 +52,18 @@ object PlanGenerator {
         RaceDistance.MARATHON -> Volume(8..12, 16..32, 4000, 2..4)
     }
 
+    /** A plan with only the race in it, to be filled in by hand with the runner's own paces. */
+    fun blank(target: RaceDistance, raceDate: LocalDate, paces: Paces, name: String, today: LocalDate, id: Long): Plan {
+        require(raceDate > today) { "Race in the past" }
+        val available = ChronoUnit.WEEKS.between(monday(today), monday(raceDate)).toInt() + 1
+        val weeks = minOf(available, MAX_WEEKS)
+        val race = WorkoutSpec(Kind.RACE, paces.goal, target.meters).blocks(paces)
+        return Plan(
+            monday(raceDate).minusWeeks(weeks - 1L), weeks,
+            listOf(Workout("p$id-$raceDate", raceDate, weeks, Kind.RACE, race)), name.trim(), paces,
+        )
+    }
+
     /** [id] tells the workouts of this plan apart from those of earlier ones. */
     fun generate(
         target: RaceDistance, raceDate: LocalDate, reference: RaceDistance, referenceSeconds: Int,

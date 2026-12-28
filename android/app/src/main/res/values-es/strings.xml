@@ -196,4 +196,19 @@
     <string name="too_soon">Necesitas al menos %1$d semanas para esta distancia.</string>
     <string name="race_name">Nombre de la carrera (opcional)</string>
     <string name="accept">Aceptar</string>
+    <string name="plan_automatic">Según mi marca</string>
+    <string name="plan_own">Mi propio plan</string>
+    <string name="your_paces">Tus ritmos</string>
+    <string name="pace_error">Escribe un ritmo como 5:15</string>
+    <string name="add_workout">Añadir entreno</string>
+    <string name="edit_workout">Editar entreno</string>
+    <string name="delete_workout">Borrar entreno</string>
+    <string name="reps_label">Repeticiones</string>
+    <string name="rep_meters_label">Distancia de cada repetición (m)</string>
+    <string name="rest_label">Descanso entre repeticiones (s)</string>
+    <string name="target_pace">Ritmo objetivo</string>
+    <string name="finish_label">Últimos km a ritmo de carrera (0 si ninguno)</string>
+    <string name="warmup_label">Calentamiento (km)</string>
+    <string name="cooldown_label">Enfriamiento (km)</string>
+    <string name="copy_week">Copiar a la semana siguiente</string>
 </resources>

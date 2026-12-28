@@ -23,18 +23,28 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     var name by rememberSaveable { mutableStateOf("") }
     var date by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var tried by rememberSaveable { mutableStateOf(false) }
+    var own by rememberSaveable { mutableStateOf(false) }
+    var easy by rememberSaveable { mutableStateOf("") }
+    var threshold by rememberSaveable { mutableStateOf("") }
+    var interval by rememberSaveable { mutableStateOf("") }
+    var goal by rememberSaveable { mutableStateOf("") }
 
     val seconds = parseClock(time)?.takeIf { PlanGenerator.isPlausible(reference, it) }
-    val tooSoon = date?.let { PlanGenerator.weeksUntil(today, it) < target.minWeeks } ?: false
+    val tooSoon = !own && date?.let { PlanGenerator.weeksUntil(today, it) < target.minWeeks } == true
+    val typed = listOf(easy, threshold, interval, goal).map(::parsePace)
+    val paces = if (typed.all { it != null }) Paces(typed[0]!!, typed[1]!!, typed[2]!!, typed[3]!!) else null
 
     Screen(actions = {
         PrimaryButton(stringResource(R.string.create_plan)) {
             tried = true
             val raceDate = date
-            if (seconds != null && raceDate != null && !tooSoon) {
-                onCreate(
-                    PlanGenerator.generate(target, raceDate, reference, seconds, name, today, System.currentTimeMillis()),
-                )
+            val id = System.currentTimeMillis()
+            if (raceDate != null && !tooSoon) {
+                if (own) {
+                    paces?.let { onCreate(PlanGenerator.blank(target, raceDate, it, name, today, id)) }
+                } else if (seconds != null) {
+                    onCreate(PlanGenerator.generate(target, raceDate, reference, seconds, name, today, id))
+                }
             }
         }
     }) {
@@ -42,18 +52,37 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
         Text(stringResource(R.string.new_plan), style = MaterialTheme.typography.headlineLarge)
         if (replaces) Muted(stringResource(R.string.replaces_plan))
 
-        SectionTitle(stringResource(R.string.recent_result))
-        DistanceChoice(reference) { reference = it }
-        OutlinedTextField(
-            time, { time = it },
-            Modifier.fillMaxWidth().padding(top = 4.dp),
-            label = { Text(stringResource(R.string.time_label)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-            singleLine = true,
-            isError = tried && seconds == null,
-            supportingText = if (tried && seconds == null) ({ Text(stringResource(R.string.result_error)) }) else null,
-            shape = RoundedCornerShape(12.dp),
-        )
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            listOf(R.string.plan_automatic, R.string.plan_own).forEachIndexed { index, label ->
+                SegmentedButton(
+                    selected = own == (index == 1),
+                    onClick = { own = index == 1 },
+                    shape = SegmentedButtonDefaults.itemShape(index, 2),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(label)) }
+            }
+        }
+
+        if (own) {
+            SectionTitle(stringResource(R.string.your_paces))
+            PaceField(easy, { easy = it }, R.string.tag_easy, tried)
+            PaceField(threshold, { threshold = it }, R.string.tag_threshold, tried)
+            PaceField(interval, { interval = it }, R.string.intervals_name, tried)
+            PaceField(goal, { goal = it }, R.string.tag_race_pace, tried)
+        } else {
+            SectionTitle(stringResource(R.string.recent_result))
+            DistanceChoice(reference) { reference = it }
+            OutlinedTextField(
+                time, { time = it },
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                label = { Text(stringResource(R.string.time_label)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                singleLine = true,
+                isError = tried && seconds == null,
+                supportingText = if (tried && seconds == null) ({ Text(stringResource(R.string.result_error)) }) else null,
+                shape = RoundedCornerShape(12.dp),
+            )
+        }
 
         SectionTitle(stringResource(R.string.target_race))
         DistanceChoice(target) { target = it }
@@ -116,4 +145,22 @@ fun DateButton(date: LocalDate?, today: LocalDate, onPick: (LocalDate) -> Unit) 
             dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
         ) { DatePicker(picker) }
     }
+}
+
+/** A pace as "m:ss" per kilometre, between 2:30 and 10:00; null otherwise. */
+fun parsePace(text: String): Int? = parseClock(text)?.takeIf { it in 150..600 }
+
+@Composable
+fun PaceField(value: String, onChange: (String) -> Unit, label: Int, tried: Boolean) {
+    val error = tried && parsePace(value) == null
+    OutlinedTextField(
+        value, onChange,
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+        label = { Text(stringResource(label) + " (min/km)") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+        singleLine = true,
+        isError = error,
+        supportingText = if (error) ({ Text(stringResource(R.string.pace_error)) }) else null,
+        shape = RoundedCornerShape(12.dp),
+    )
 }

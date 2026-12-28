@@ -187,4 +187,19 @@
     <string name="too_soon">You need at least %1$d weeks for this distance.</string>
     <string name="race_name">Race name (optional)</string>
     <string name="accept">OK</string>
+    <string name="plan_automatic">From my result</string>
+    <string name="plan_own">My own plan</string>
+    <string name="your_paces">Your paces</string>
+    <string name="pace_error">Enter a pace such as 5:15</string>
+    <string name="add_workout">Add workout</string>
+    <string name="edit_workout">Edit workout</string>
+    <string name="delete_workout">Delete workout</string>
+    <string name="reps_label">Repeats</string>
+    <string name="rep_meters_label">Distance of each repeat (m)</string>
+    <string name="rest_label">Rest between repeats (s)</string>
+    <string name="target_pace">Target pace</string>
+    <string name="finish_label">Last km at race pace (0 for none)</string>
+    <string name="warmup_label">Warm-up (km)</string>
+    <string name="cooldown_label">Cool-down (km)</string>
+    <string name="copy_week">Copy to next week</string>
 </resources>
