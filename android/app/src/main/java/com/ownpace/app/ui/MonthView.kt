@@ -46,7 +46,7 @@ fun MonthView(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -> 
     val workouts = plan.workouts.associateBy { it.id }
     val runs: Map<LocalDate, List<RunLog>> = data.logs.values
         .filter { it.meters > 0 }
-        .mapNotNull { log -> dateOf(log, workouts[log.workoutId])?.let { it to log } }
+        .mapNotNull { log -> dateOf(log, workouts[log.workoutId], data.moves)?.let { it to log } }
         .groupBy({ it.first }, { it.second })
     val first = minOf(YearMonth.from(today), runs.keys.minOrNull()?.let(YearMonth::from) ?: YearMonth.from(today))
     val last = maxOf(YearMonth.from(today), YearMonth.from(plan.raceDate ?: today))

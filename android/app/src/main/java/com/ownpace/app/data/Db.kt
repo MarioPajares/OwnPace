@@ -9,6 +9,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "logs")
@@ -29,6 +31,10 @@ data class RunLog(
 @Entity(tableName = "moves")
 data class Move(@PrimaryKey val workoutId: String, val newDate: String)
 
+/** The current plan. There is at most one, so its key is fixed. */
+@Entity(tableName = "plan")
+data class StoredPlan(val text: String, @PrimaryKey val id: Int = 0)
+
 @Dao
 interface RunDao {
     @Query("SELECT * FROM logs") fun logs(): Flow<List<RunLog>>
@@ -37,14 +43,25 @@ interface RunDao {
     @Upsert suspend fun save(move: Move)
     @Upsert suspend fun saveMoves(moves: List<Move>)
     @Query("DELETE FROM logs WHERE workoutId = :id") suspend fun deleteLog(id: String)
+    @Query("SELECT * FROM plan") fun plans(): Flow<List<StoredPlan>>
+    @Upsert suspend fun save(plan: StoredPlan)
+    @Query("DELETE FROM plan") suspend fun deletePlan()
 }
 
-@Database(entities = [RunLog::class, Move::class], version = 1, exportSchema = false)
+@Database(entities = [RunLog::class, Move::class, StoredPlan::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): RunDao
 
     companion object {
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "ownpace.db").build()
+            Room.databaseBuilder(context, AppDatabase::class.java, "ownpace.db")
+                .addMigrations(ADD_PLAN)
+                .build()
+
+        private val ADD_PLAN = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS plan (text TEXT NOT NULL, id INTEGER NOT NULL, PRIMARY KEY(id))")
+            }
+        }
     }
 }

@@ -50,7 +50,7 @@ data class Workout(
     val intervals: Block? get() = blocks.firstOrNull { it.repeats > 1 }
 }
 
-data class Plan(val start: LocalDate, val weeks: Int, val workouts: List<Workout>) {
+data class Plan(val start: LocalDate, val weeks: Int, val workouts: List<Workout>, val name: String = "") {
     val isEmpty: Boolean get() = workouts.isEmpty()
     val raceDate: LocalDate? get() = workouts.firstOrNull { it.kind == Kind.RACE }?.date
 

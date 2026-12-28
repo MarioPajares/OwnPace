@@ -189,4 +189,7 @@
     <string name="next_month">Mes siguiente</string>
     <string name="month_summary">%1$s km en %2$d carreras</string>
     <string name="settings">Ajustes</string>
+    <string name="cancel_plan">Cancelar plan</string>
+    <string name="cancel_plan_confirm">Se quitarán los entrenos pendientes, también de Intervals.icu. Lo que ya has corrido se conserva.</string>
+    <string name="keep_plan">Mantener plan</string>
 </resources>
