@@ -12,6 +12,7 @@ import com.ownpace.app.data.HttpException
 import com.ownpace.app.data.Importer
 import com.ownpace.app.data.PlanData
 import com.ownpace.app.data.RunLog
+import com.ownpace.app.domain.Plan
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.time.LocalDate
@@ -47,6 +48,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun save(log: RunLog) { viewModelScope.launch { repository.save(log) } }
     fun delete(workoutId: String) { viewModelScope.launch { repository.deleteLog(workoutId) } }
     fun move(workoutId: String, date: LocalDate) = move(mapOf(workoutId to date))
+
+    /** Saves a new or edited plan and brings the watch up to date. */
+    fun savePlan(plan: Plan) {
+        viewModelScope.launch {
+            repository.savePlan(plan)
+            updateCoros()
+        }
+    }
 
     /** Also removes the pending workouts from the watch. */
     fun cancelPlan() {

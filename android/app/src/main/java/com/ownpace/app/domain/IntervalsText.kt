@@ -14,7 +14,7 @@ fun intervalsText(workout: Workout, header: (Section) -> String, cue: (StepType)
                 StepType.WARMUP -> "warmup"
                 StepType.COOLDOWN -> "cooldown"
                 StepType.JOG, StepType.DOWNHILL -> "recovery"
-                StepType.FAST, StepType.THRESHOLD, StepType.HALF, StepType.UPHILL, StepType.RACE, StepType.STEADY -> "interval"
+                StepType.FAST, StepType.THRESHOLD, StepType.GOAL, StepType.UPHILL, StepType.RACE -> "interval"
                 else -> "active"
             }
             val target = if (step.type.byEffort) "" else " ${clock(step.fastest)}/km-${clock(step.slowest)}/km Pace"

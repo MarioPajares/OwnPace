@@ -16,7 +16,7 @@ import com.ownpace.app.R
 import com.ownpace.app.domain.*
 
 @Composable
-fun TodayScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -> Unit) {
+fun TodayScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -> Unit, onNewPlan: () -> Unit) {
     val (data, today) = state
     val plan = data.plan
     val upcoming = !plan.isEmpty && today < plan.start
@@ -26,6 +26,7 @@ fun TodayScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -
     val runs = data.logs.values.filter { it.startedAt?.toLocalDate() == today }.sortedBy { it.startedAt }
 
     Screen(actions = {
+        if (plan.isEmpty) PrimaryButton(stringResource(R.string.create_plan), onNewPlan)
         if (target != null) {
             PrimaryButton(stringResource(if (workout != null) R.string.see_workout else R.string.see_next)) { onOpen(target.id) }
         }

@@ -8,7 +8,8 @@ import java.time.LocalDate
  */
 object PlanText {
     fun encode(plan: Plan): String = buildString {
-        appendLine("P|${plan.start}|${plan.weeks}|${clean(plan.name)}")
+        val paces = plan.paces?.run { "|$easy|$threshold|$interval|$goal" }.orEmpty()
+        appendLine("P|${plan.start}|${plan.weeks}|${clean(plan.name)}$paces")
         plan.workouts.forEach { w ->
             appendLine("W|${w.id}|${w.date}|${w.week}|${w.kind}")
             w.blocks.forEach { b ->
@@ -36,7 +37,8 @@ object PlanText {
             }
             Workout(id, LocalDate.parse(date), week.toInt(), Kind.valueOf(kind), blocks)
         }
-        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3])
+        val paces = if (head.size < 8) null else Paces(head[4].toInt(), head[5].toInt(), head[6].toInt(), head[7].toInt())
+        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3], paces)
     }
 
     private fun clean(name: String) = name.replace('|', ' ').replace('\n', ' ').trim()

@@ -117,8 +117,7 @@ private fun BlockCard(block: Block) {
 private fun stepName(step: Step): String = if (step.type == StepType.REST) stringResource(R.string.step_rest, step.rest) else stringResource(
     when (step.type) {
         StepType.FAST, StepType.THRESHOLD -> R.string.step_fast
-        StepType.HALF -> R.string.step_half
-        StepType.STEADY -> R.string.step_steady
+        StepType.GOAL -> R.string.step_goal
         StepType.JOG -> R.string.step_jog
         StepType.UPHILL -> R.string.step_uphill
         StepType.DOWNHILL -> R.string.step_downhill
@@ -134,18 +133,15 @@ private fun stepNote(step: Step): String = stringResource(
         StepType.WARMUP -> R.string.note_warmup
         StepType.FAST -> R.string.note_fast
         StepType.THRESHOLD -> R.string.note_threshold
-        StepType.HALF -> R.string.note_half
-        StepType.STEADY -> R.string.note_steady
+        StepType.GOAL -> R.string.note_goal
         StepType.REST -> R.string.note_rest
         StepType.JOG -> R.string.note_jog
         StepType.COOLDOWN -> R.string.note_cooldown
         StepType.EASY -> R.string.note_easy
         StepType.LONG -> R.string.note_long
         StepType.RACE -> R.string.note_race
-        StepType.TO_HILLS -> R.string.note_to_hills
         StepType.UPHILL -> R.string.note_uphill
         StepType.DOWNHILL -> R.string.note_downhill
-        StepType.FROM_HILLS -> R.string.note_from_hills
     },
 )
 

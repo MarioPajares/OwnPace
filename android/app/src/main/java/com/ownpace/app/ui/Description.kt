@@ -37,12 +37,12 @@ private fun stepLine(step: Step): String {
     return when (step.type) {
         StepType.WARMUP -> stringResource(R.string.desc_warmup, distance, range)
         StepType.COOLDOWN -> stringResource(R.string.desc_cooldown, distance, range)
-        StepType.EASY, StepType.LONG, StepType.TO_HILLS, StepType.FROM_HILLS -> stringResource(R.string.desc_easy, distance, range)
+        StepType.EASY, StepType.LONG -> stringResource(R.string.desc_easy, distance, range)
         StepType.JOG -> stringResource(R.string.desc_jog, distance)
         StepType.REST -> stringResource(R.string.desc_rest, step.rest)
         StepType.UPHILL -> stringResource(R.string.desc_uphill, distance)
         StepType.DOWNHILL -> stringResource(R.string.desc_downhill, distance)
-        StepType.FAST, StepType.THRESHOLD, StepType.HALF, StepType.STEADY, StepType.RACE ->
+        StepType.FAST, StepType.THRESHOLD, StepType.GOAL, StepType.RACE ->
             stringResource(R.string.desc_at, distance, clock(step.pace))
     }
 }
