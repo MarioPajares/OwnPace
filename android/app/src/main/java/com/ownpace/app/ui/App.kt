@@ -19,6 +19,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ownpace.app.R
 import com.ownpace.app.data.RunLog
+import java.time.LocalDate
 
 private data class Tab(val route: String, val label: Int, val icon: Int)
 
@@ -112,7 +113,22 @@ fun App(viewModel: AppViewModel = viewModel()) {
                 composable("today") {
                     TodayScreen(ui, open, onActivity = { nav.navigate("activity/$it") }, onNewPlan = { nav.navigate("new") })
                 }
-                composable("plan") { PlanScreen(ui, open, onActivity = { nav.navigate("activity/$it") }, onSave = viewModel::move) }
+                composable("plan") {
+                    PlanScreen(
+                        ui, open, onActivity = { nav.navigate("activity/$it") }, onSave = viewModel::move,
+                        onEdit = { nav.navigate("edit/$it") }, onPlanChange = viewModel::savePlan,
+                    )
+                }
+                composable("edit/{date}") { entry ->
+                    val date = entry.arguments?.getString("date")?.let(LocalDate::parse) ?: return@composable
+                    EditWorkoutScreen(
+                        ui.data.plan, date,
+                        onBack = { nav.popBackStack() },
+                        onSave = { viewModel.savePlan(it); nav.popBackStack() },
+                        // The detail of a deleted workout no longer exists: go back to the plan.
+                        onDelete = { viewModel.savePlan(it); nav.popBackStack("plan", false) || nav.popBackStack() },
+                    )
+                }
                 composable("new") {
                     NewPlanScreen(
                         ui.today, replaces = !ui.data.plan.isEmpty,
@@ -142,6 +158,7 @@ fun App(viewModel: AppViewModel = viewModel()) {
                         onLog = { nav.navigate("log/${workout.id}") },
                         onMove = { viewModel.move(workout.id, it) },
                         onActivity = { nav.navigate("activity/${workout.id}") },
+                        onEdit = { nav.navigate("edit/${workout.date}") },
                     )
                 }
                 composable("log/{id}") { entry ->

@@ -36,7 +36,10 @@ import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.launch
 
 @Composable
-fun PlanScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -> Unit, onSave: (Map<String, LocalDate>) -> Unit) {
+fun PlanScreen(
+    state: UiState, onOpen: (String) -> Unit, onActivity: (String) -> Unit, onSave: (Map<String, LocalDate>) -> Unit,
+    onEdit: (LocalDate) -> Unit, onPlanChange: (Plan) -> Unit,
+) {
     val (data, today) = state
     // Calendar changes not saved yet.
     var draft by rememberSaveable { mutableStateOf(HashMap<String, LocalDate>()) }
@@ -127,7 +130,17 @@ fun PlanScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) ->
                             Modifier.padding(bottom = 4.dp),
                         )
                         // With pending changes the detail is not opened: it still shows the saved day.
-                        WeekDays(data, monday, workouts, today, { if (draft.isEmpty()) onOpen(it) }, ::move)
+                        WeekDays(
+                            data, monday, workouts, today, { if (draft.isEmpty()) onOpen(it) }, ::move,
+                            // Workouts are added before race day, once calendar changes are saved.
+                            canAdd = { draft.isEmpty() && plan.raceDate?.let { race -> it < race } == true },
+                            onAdd = onEdit,
+                        )
+                        if (draft.isEmpty() && n < plan.weeks && workouts.any { it.kind != Kind.RACE }) {
+                            TextButton(onClick = { onPlanChange(plan.copyWeek(n, System.currentTimeMillis())) }) {
+                                Text(stringResource(R.string.copy_week))
+                            }
+                        }
                     }
                 }
                 if (daysLeft >= 0) {
@@ -166,6 +179,7 @@ fun PlanScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) ->
 private fun WeekDays(
     data: PlanData, monday: LocalDate, workouts: List<Workout>, today: LocalDate,
     onOpen: (String) -> Unit, onMove: (String, LocalDate) -> Unit,
+    canAdd: (LocalDate) -> Boolean, onAdd: (LocalDate) -> Unit,
 ) {
     // Vertical position of each row, to know which day it is dropped on.
     val rows = remember { mutableStateMapOf<LocalDate, ClosedFloatingPointRange<Float>>() }
@@ -197,7 +211,7 @@ private fun WeekDays(
                 .graphicsLayer { translationY = if (dragged == date) distance else 0f },
         ) {
             if (workout == null) {
-                RestRow(date, highlighted = over == date)
+                RestRow(date, highlighted = over == date, onAdd = if (canAdd(date)) ({ onAdd(date) }) else null)
             } else {
                 val done = data.logs.containsKey(workout.id)
                 val drag = if (done) Modifier else Modifier.pointerInput(workout.id, date) {
@@ -230,11 +244,13 @@ private fun DateColumn(date: LocalDate) {
 }
 
 @Composable
-private fun RestRow(date: LocalDate, highlighted: Boolean) {
+private fun RestRow(date: LocalDate, highlighted: Boolean, onAdd: (() -> Unit)?) {
     val border = if (highlighted) Modifier.border(2.dp, Line.Now, RoundedCornerShape(14.dp)) else Modifier
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(border).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    val add = if (onAdd != null) Modifier.clickable(onClickLabel = stringResource(R.string.add_workout), onClick = onAdd) else Modifier
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(border).then(add).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         DateColumn(date)
-        Muted(stringResource(R.string.rest), Modifier.padding(start = 14.dp))
+        Muted(stringResource(R.string.rest), Modifier.weight(1f).padding(start = 14.dp))
+        if (onAdd != null) Muted("+")
     }
 }
 

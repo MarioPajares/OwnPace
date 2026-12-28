@@ -46,6 +46,28 @@ data class WorkoutSpec(
         }
     }
 
+    companion object {
+        /** Reads back what defines an existing workout, to edit it. */
+        fun from(workout: Workout): WorkoutSpec {
+            fun meters(section: Section) = workout.blocks.filter { it.section == section }.sumOf { b -> b.steps.sumOf { it.meters } }
+            val main = workout.blocks.first { it.section == Section.MAIN }
+            val first = main.steps.first()
+            return when (workout.kind) {
+                Kind.EASY, Kind.RACE -> WorkoutSpec(workout.kind, first.pace, workout.meters)
+                Kind.LONG -> WorkoutSpec(
+                    Kind.LONG, workout.steps.first().pace, workout.meters,
+                    finishMeters = workout.steps.filter { it.type == StepType.GOAL }.sumOf { it.meters },
+                )
+                else -> WorkoutSpec(
+                    workout.kind, first.pace, first.meters, main.repeats,
+                    restSeconds = main.steps.firstOrNull { it.type == StepType.REST }?.rest ?: 0,
+                    warmupMeters = meters(Section.WARMUP),
+                    cooldownMeters = meters(Section.COOLDOWN),
+                )
+            }
+        }
+    }
+
     /** A step with the pace range that suits its type. */
     private fun step(type: StepType, meters: Int, pace: Int): Step {
         val (faster, slower) = when (type) {

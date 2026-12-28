@@ -1,0 +1,37 @@
+package com.ownpace.app
+
+import com.ownpace.app.domain.*
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class OwnPlanTest {
+    private val today = LocalDate.of(2027, 1, 6)
+    private val paces = Paces(360, 290, 260, 310)
+    private val blank = PlanGenerator.blank(RaceDistance.TEN_K, today.plusWeeks(3), paces, "Mine", today, 1)
+
+    @Test fun `a blank plan has only the race and includes the current week`() {
+        assertEquals(listOf(Kind.RACE), blank.workouts.map { it.kind })
+        assertEquals(4, blank.weeks)
+        assertEquals(1, blank.weekOf(today))
+    }
+
+    @Test fun `every generated workout can be edited without changing it`() {
+        val plan = PlanGenerator.generate(
+            RaceDistance.HALF, today.plusWeeks(14), RaceDistance.TEN_K, 2880, "", today, 1,
+        )
+        plan.workouts.forEach {
+            assertEquals(it.id, it.blocks, WorkoutSpec.from(it).blocks(plan.paces!!))
+        }
+    }
+
+    @Test fun `copying a week fills only free days before the race`() {
+        val spec = WorkoutSpec(Kind.EASY, 360, 8000)
+        val monday = blank.weekStart(1)
+        val one = blank.withWorkout(Workout("p2-$monday", monday, 1, Kind.EASY, spec.blocks(paces)))
+        val copied = one.copyWeek(1, 3)
+        assertEquals(monday.plusWeeks(1), copied.inWeek(2).single().date)
+        assertEquals(copied, copied.copyWeek(1, 4))
+        assertEquals(one.workouts.size - 1, one.without("p2-$monday").workouts.size)
+    }
+}

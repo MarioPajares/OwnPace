@@ -66,6 +66,23 @@ data class Plan(val start: LocalDate, val weeks: Int, val workouts: List<Workout
     fun on(date: LocalDate): Workout? = workouts.firstOrNull { it.date == date }
     fun nextAfter(date: LocalDate): Workout? = workouts.filter { it.date > date }.minByOrNull { it.date }
 
+    /** Adds a workout, or replaces the one with the same id. */
+    fun withWorkout(workout: Workout): Plan =
+        copy(workouts = (workouts.filter { it.id != workout.id } + workout).sortedBy { it.date })
+
+    fun without(id: String): Plan = copy(workouts = workouts.filter { it.id != id })
+
+    /** Repeats a week's workouts on the free days of the next one, before the race. */
+    fun copyWeek(week: Int, id: Long): Plan {
+        val race = raceDate
+        val copies = inWeek(week).filter { it.kind != Kind.RACE }.mapNotNull { original ->
+            val date = original.date.plusWeeks(1)
+            if (on(date) != null || (race != null && date >= race)) null
+            else original.copy(id = "p$id-$date", date = date, week = week + 1)
+        }
+        return copy(workouts = (workouts + copies).sortedBy { it.date })
+    }
+
     /** Applies the workouts moved to another day (id -> new date). */
     fun withMoves(moves: Map<String, LocalDate>): Plan =
         copy(workouts = workouts.map { w -> moves[w.id]?.let { w.copy(date = it) } ?: w })

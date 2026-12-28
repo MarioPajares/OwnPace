@@ -16,7 +16,7 @@ import com.ownpace.app.domain.*
 import java.time.LocalDate
 
 @Composable
-fun DetailScreen(state: UiState, workout: Workout, onBack: () -> Unit, onLog: () -> Unit, onMove: (LocalDate) -> Unit, onActivity: () -> Unit) {
+fun DetailScreen(state: UiState, workout: Workout, onBack: () -> Unit, onLog: () -> Unit, onMove: (LocalDate) -> Unit, onActivity: () -> Unit, onEdit: () -> Unit) {
     val log = state.data.logs[workout.id]
     val freeDays = state.data.plan.freeDaysFor(workout)
     var moving by rememberSaveable { mutableStateOf(false) }
@@ -25,6 +25,9 @@ fun DetailScreen(state: UiState, workout: Workout, onBack: () -> Unit, onLog: ()
         PrimaryButton(stringResource(if (log == null) R.string.mark_done else R.string.edit_result), onLog)
         if (log?.startedAt != null) {
             TextButton(onClick = onActivity, Modifier.fillMaxWidth()) { Text(stringResource(R.string.see_activity)) }
+        }
+        if (log == null && workout.kind != Kind.RACE) {
+            TextButton(onClick = onEdit, Modifier.fillMaxWidth()) { Text(stringResource(R.string.edit_workout)) }
         }
         if (log == null && freeDays.isNotEmpty()) {
             OutlinedButton(
