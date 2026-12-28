@@ -19,7 +19,9 @@ import com.ownpace.app.domain.*
 fun TodayScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -> Unit, onNewPlan: () -> Unit) {
     val (data, today) = state
     val plan = data.plan
-    val upcoming = !plan.isEmpty && today < plan.start
+    // A generated plan may start in the middle of its first week.
+    val firstDay = plan.workouts.firstOrNull()?.date?.takeIf { plan.course != null } ?: plan.start
+    val upcoming = !plan.isEmpty && today < firstDay
     val workout = plan.on(today)
     val next = plan.nextAfter(today)
     val target = workout ?: next
@@ -44,7 +46,7 @@ fun TodayScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -
                 if (plan.isEmpty) {
                     Text(stringResource(R.string.no_plan), style = MaterialTheme.typography.headlineSmall)
                 } else if (upcoming) {
-                    Text(stringResource(R.string.starts_on, plan.start.dayMonth()), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.starts_on, firstDay.dayMonth()), style = MaterialTheme.typography.headlineSmall)
                 } else if (workout == null) {
                     val finished = next == null
                     Text(stringResource(if (finished) R.string.plan_finished else R.string.rest_day), style = MaterialTheme.typography.headlineSmall)

@@ -166,9 +166,6 @@
     <string name="replaces_plan">It replaces your current plan.</string>
     <string name="recent_result">Your recent result</string>
     <string name="result_error">Enter a real time, such as 48:30 or 1:45:00</string>
-    <string name="target_race">The race you want to run</string>
-    <string name="pick_race_date">Choose the race date</string>
-    <string name="date_error">Choose the date of the race</string>
     <string name="too_soon">You need at least %1$d weeks for this distance.</string>
     <string name="accept">OK</string>
     <string name="your_paces">Your paces</string>
@@ -192,7 +189,6 @@
     <string name="use_own_paces">I want to set my own paces</string>
     <string name="use_result">Use a recent result instead</string>
     <string name="race_name">Race name</string>
-    <string name="name_error">Enter the name of the race</string>
     <string name="search_failed">The search failed.</string>
     <string name="no_races">No races found.</string>
     <string name="your_days">Your days</string>
@@ -209,4 +205,9 @@
     <string name="terrain_flat">Flat</string>
     <string name="terrain_moderate">Moderate</string>
     <string name="terrain_hilly">Hilly</string>
+    <string name="race_day">Race day</string>
+    <string name="training_start">Start training on</string>
+    <string name="start_after_race">Training has to start before the race</string>
+    <string name="target_race">Your race</string>
+    <string name="choose_date">Choose date</string>
 </resources>

@@ -1,6 +1,11 @@
 package com.ownpace.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -41,7 +46,8 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     var time by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     var date by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    var tried by rememberSaveable { mutableStateOf(false) }
+    var chosenStart by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    val start = chosenStart?.takeIf { it >= today } ?: PlanGenerator.defaultStart(today)
     var own by rememberSaveable { mutableStateOf(false) }
     var easy by rememberSaveable { mutableStateOf("") }
     var threshold by rememberSaveable { mutableStateOf("") }
@@ -54,7 +60,8 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     var injured by rememberSaveable { mutableStateOf(false) }
 
     val seconds = parseClock(clockFromDigits(time))?.takeIf { PlanGenerator.isPlausible(reference, it) }
-    val tooSoon = !own && date?.let { PlanGenerator.weeksUntil(today, it) < target.minWeeks } == true
+    val tooSoon = !own && date?.let { PlanGenerator.weeksUntil(start, it) < target.minWeeks } == true
+    val startsLate = date?.let { start >= it } == true
     val typed = listOf(easy, threshold, interval, goal).map { parsePace(clockFromDigits(it)) }
     val paces = if (typed.all { it != null }) Paces(typed[0]!!, typed[1]!!, typed[2]!!, typed[3]!!) else null
 
@@ -84,7 +91,6 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     val goalTooFast = goalSeconds != null && predicted != null && goalSeconds < predicted * 0.92
     fun goTo(next: Int) {
         step = next
-        tried = false
     }
     BackHandler(enabled = step > 0) { goTo(step - 1) }
     val steps = if (own) 2 else 4
@@ -94,31 +100,28 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
         val id = System.currentTimeMillis()
         if (tooSoon) return
         if (own) {
-            paces?.let { onCreate(PlanGenerator.blank(target, raceDate, it, name, today, id)) }
+            paces?.let { onCreate(PlanGenerator.blank(target, raceDate, it, name, start, id)) }
         } else if (seconds != null && chosenDays.size >= TrainingDays.MIN) {
             val training = TrainingDays(chosenDays, longRun)
             val fitness = Fitness(weekly.toIntOrNull(), longest.toIntOrNull(), goalSeconds, injured)
-            onCreate(PlanGenerator.generate(target, raceDate, reference, seconds, name, today, id, training, fitness, course()))
+            onCreate(PlanGenerator.generate(target, raceDate, reference, seconds, name, start, id, training, fitness, course()))
         }
+    }
+
+    val complete = when (step) {
+        0 -> name.isNotBlank() && date != null && !startsLate && !tooSoon
+        1 -> if (own) paces != null else seconds != null && !tooSoon
+        2 -> !goalWrong
+        else -> chosenDays.size >= TrainingDays.MIN
     }
 
     Screen(actions = {
         val last = step == steps - 1
-        PrimaryButton(stringResource(if (last) R.string.create_plan else R.string.next_step)) {
-            tried = true
-            val ready = when (step) {
-                0 -> name.isNotBlank() && date != null
-                1 -> if (own) paces != null else seconds != null && !tooSoon
-                2 -> !goalWrong
-                else -> true
-            }
-            if (ready) {
-                if (last) create() else goTo(step + 1)
-            }
+        PrimaryButton(stringResource(if (last) R.string.create_plan else R.string.next_step), complete) {
+            if (last) create() else goTo(step + 1)
         }
     }) {
-        BackRow(stringResource(R.string.step_of, step + 1, steps)) { if (step == 0) onBack() else goTo(step - 1) }
-        StepProgress(step, steps)
+        StepHeader(step, steps) { if (step == 0) onBack() else goTo(step - 1) }
         Text(
             stringResource(
                 when {
@@ -129,13 +132,12 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                     else -> R.string.recent_result
                 },
             ),
-            Modifier.padding(top = 20.dp, bottom = 20.dp),
+            Modifier.padding(top = 12.dp, bottom = 20.dp),
             style = MaterialTheme.typography.headlineLarge,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (step == 0) {
-                if (replaces) Muted(stringResource(R.string.replaces_plan))
                 DistanceChoice(target) {
                     // A race picked for one distance does not belong to another.
                     if (it != target && race != null) {
@@ -151,56 +153,65 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                     RaceDistance.MARATHON -> false
                     else -> null
                 }
-                RaceField(half, name, { name = it }, race, missing = tried && name.isBlank(), onProfile = { profile = it }) {
+                RaceField(half, name, { name = it }, race, onProfile = { profile = it }) {
                     if (it?.slug != race?.slug) profile = null
                     race = it
                     if (it != null) date = it.date
                 }
-                DateButton(date, today) { date = it }
-                if (race == null && !own) TerrainChoice(terrain) { terrain = it }
+                Column(Modifier.fillMaxWidth().clip(FieldShape).background(Line.Raised)) {
+                    DateRow(R.string.race_day, date, after = today) { date = it }
+                    HorizontalDivider(color = Line.Divider)
+                    DateRow(R.string.training_start, start, after = today.minusDays(1)) { chosenStart = it }
+                }
+                if (startsLate) Text(stringResource(R.string.start_after_race), color = Line.Error)
                 if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
-                if (tried && date == null) Text(stringResource(R.string.date_error), color = Line.Error)
+                if (race == null && !own) TerrainChoice(terrain) { terrain = it }
+                if (replaces) Muted(stringResource(R.string.replaces_plan))
             } else if (step == 1) {
                 if (own) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PaceField(easy, { easy = it }, R.string.tag_easy, tried, Modifier.weight(1f))
-                        PaceField(threshold, { threshold = it }, R.string.tag_threshold, tried, Modifier.weight(1f))
+                        PaceField(easy, { easy = it }, R.string.tag_easy, easy.length >= 3, Modifier.weight(1f))
+                        PaceField(threshold, { threshold = it }, R.string.tag_threshold, threshold.length >= 3, Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PaceField(interval, { interval = it }, R.string.intervals_name, tried, Modifier.weight(1f))
-                        PaceField(goal, { goal = it }, R.string.tag_race_pace, tried, Modifier.weight(1f))
+                        PaceField(interval, { interval = it }, R.string.intervals_name, interval.length >= 3, Modifier.weight(1f))
+                        PaceField(goal, { goal = it }, R.string.tag_race_pace, goal.length >= 3, Modifier.weight(1f))
                     }
                 } else {
                     DistanceChoice(reference) { reference = it }
-                    OutlinedTextField(
+                    TextField(
                         time, { time = digitsOnly(it, 6) },
                         Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.time_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        keyboardOptions = numberKeyboard,
+                        keyboardActions = closeKeyboard(),
                         visualTransformation = ClockTransformation,
                         singleLine = true,
-                        isError = tried && seconds == null,
-                        supportingText = if (tried && seconds == null) ({ Text(stringResource(R.string.result_error)) }) else null,
-                        shape = RoundedCornerShape(12.dp),
+                        isError = time.length >= 4 && seconds == null,
+                        supportingText = if (time.length >= 4 && seconds == null) ({ Text(stringResource(R.string.result_error)) }) else null,
+                        shape = FieldShape,
+                        colors = fieldColors(),
                     )
                     if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
                 }
-                TextButton(onClick = { own = !own; tried = false }) {
+                TextButton(onClick = { own = !own }) {
                     Text(stringResource(if (own) R.string.use_result else R.string.use_own_paces))
                 }
             } else if (step == 2) {
                 NumberField(weekly, { weekly = it }, R.string.weekly_km)
                 NumberField(longest, { longest = it }, R.string.longest_km)
-                OutlinedTextField(
+                TextField(
                     goalTime, { goalTime = digitsOnly(it, 6) },
                     Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.goal_time)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = numberKeyboard,
+                    keyboardActions = closeKeyboard(),
                     visualTransformation = ClockTransformation,
                     singleLine = true,
                     isError = goalWrong,
                     supportingText = if (goalWrong) ({ Text(stringResource(R.string.result_error)) }) else null,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = FieldShape,
+                    colors = fieldColors(),
                 )
                 if (goalTooFast) {
                     Text(stringResource(R.string.goal_too_fast, clock(predicted!!)), color = Line.Error)
@@ -233,14 +244,25 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
 
 @Composable
 private fun NumberField(value: String, onChange: (String) -> Unit, label: Int) {
-    OutlinedTextField(
+    TextField(
         value, { onChange(digitsOnly(it, 3)) },
         Modifier.fillMaxWidth(),
         label = { Text(stringResource(label)) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        keyboardOptions = numberKeyboard,
+        keyboardActions = closeKeyboard(),
         singleLine = true,
-        shape = RoundedCornerShape(12.dp),
+        shape = FieldShape,
+        colors = fieldColors(),
     )
+}
+
+private val numberKeyboard = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done)
+
+/** "Done" drops the focus, which brings the button back. */
+@Composable
+private fun closeKeyboard(): KeyboardActions {
+    val focus = LocalFocusManager.current
+    return KeyboardActions(onDone = { focus.clearFocus() })
 }
 
 private fun bit(day: DayOfWeek) = 1 shl (day.value - 1)
@@ -278,12 +300,25 @@ private fun DayPicker(selected: Set<DayOfWeek>, enabled: (DayOfWeek) -> Boolean,
     }
 }
 
+/** Back, how far along the steps are, and their count. */
 @Composable
-private fun StepProgress(step: Int, steps: Int) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(steps) {
-            Box(Modifier.weight(1f).height(6.dp).background(if (it <= step) Line.Now else Line.Raised, CircleShape))
+private fun StepHeader(step: Int, steps: Int, onBack: () -> Unit) {
+    val description = stringResource(R.string.step_of, step + 1, steps)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        IconButton(onClick = onBack) {
+            Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
         }
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(steps) {
+                Box(Modifier.weight(1f).height(4.dp).background(if (it <= step) Line.Now else Line.Raised, CircleShape))
+            }
+        }
+        Text(
+            "${step + 1}/$steps",
+            Modifier.clearAndSetSemantics { contentDescription = description },
+            color = Line.Muted,
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }
 
@@ -303,75 +338,82 @@ private val ClockTransformation = VisualTransformation { text ->
     )
 }
 
-/** The four distances in one bar, with the full name of the chosen one below. */
+/** The four distances in one bar. */
 @Composable
 fun DistanceChoice(selected: RaceDistance, onSelect: (RaceDistance) -> Unit) {
-    Column {
-        Row(
-            Modifier.fillMaxWidth()
-                .background(Line.Raised, RoundedCornerShape(14.dp))
-                .padding(4.dp)
-                .selectableGroup(),
-        ) {
-            RaceDistance.entries.forEach {
-                val chosen = it == selected
-                val name = stringResource(raceName(it))
-                Box(
-                    Modifier.weight(1f)
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (chosen) Line.Now else Color.Transparent)
-                        .selectable(selected = chosen, role = Role.RadioButton) { onSelect(it) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        "${it.meters / 1000}K",
-                        Modifier.clearAndSetSemantics { contentDescription = name },
-                        color = if (chosen) Line.OnNow else Line.Muted,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-            }
-        }
-    }
+    val names = RaceDistance.entries.associateWith { stringResource(raceName(it)) }
+    SegmentBar(RaceDistance.entries, selected, { "${it.meters / 1000}K" }, { names.getValue(it) }, onSelect)
 }
 
 /** How hilly a race outside the calendar is. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TerrainChoice(selected: Terrain, onSelect: (Terrain) -> Unit) {
-    SectionTitle(stringResource(R.string.terrain))
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        Terrain.entries.forEachIndexed { index, terrain ->
-            SegmentedButton(
-                selected = terrain == selected,
-                onClick = { onSelect(terrain) },
-                shape = SegmentedButtonDefaults.itemShape(index, Terrain.entries.size),
+    val names = Terrain.entries.associateWith {
+        stringResource(
+            when (it) {
+                Terrain.FLAT -> R.string.terrain_flat
+                Terrain.MODERATE -> R.string.terrain_moderate
+                Terrain.HILLY -> R.string.terrain_hilly
+            },
+        )
+    }
+    Column {
+        SectionTitle(stringResource(R.string.terrain))
+        SegmentBar(Terrain.entries, selected, { names.getValue(it) }, { names.getValue(it) }, onSelect)
+    }
+}
+
+/** One choice out of a few, side by side. */
+@Composable
+private fun <T> SegmentBar(options: List<T>, selected: T, label: (T) -> String, spoken: (T) -> String, onSelect: (T) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Line.Raised, FieldShape).padding(4.dp).selectableGroup()) {
+        options.forEach {
+            val chosen = it == selected
+            val name = spoken(it)
+            Box(
+                Modifier.weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (chosen) Line.Now else Color.Transparent)
+                    .selectable(selected = chosen, role = Role.RadioButton) { onSelect(it) },
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    stringResource(
-                        when (terrain) {
-                            Terrain.FLAT -> R.string.terrain_flat
-                            Terrain.MODERATE -> R.string.terrain_moderate
-                            Terrain.HILLY -> R.string.terrain_hilly
-                        },
-                    ),
+                    label(it),
+                    Modifier.clearAndSetSemantics { contentDescription = name },
+                    color = if (chosen) Line.OnNow else Line.Muted,
+                    style = MaterialTheme.typography.titleMedium,
                 )
             }
         }
     }
 }
 
-/** Shows the chosen race day and opens a calendar to change it. */
+/** A labelled date that opens a calendar to pick one later than [after]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DateButton(date: LocalDate?, today: LocalDate, onPick: (LocalDate) -> Unit) {
+private fun DateRow(label: Int, date: LocalDate?, after: LocalDate, onPick: (LocalDate) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(
-        onClick = { open = true },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-        shape = RoundedCornerShape(12.dp),
-    ) { Text(date?.long() ?: stringResource(R.string.pick_race_date)) }
+    val focus = LocalFocusManager.current
+    Row(
+        Modifier.fillMaxWidth()
+            .clickable(role = Role.Button) {
+                focus.clearFocus()
+                open = true
+            }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Muted(stringResource(label))
+            Text(
+                date?.long() ?: stringResource(R.string.choose_date),
+                color = if (date == null) Line.Now else Line.Text,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        Icon(painterResource(R.drawable.ic_plan), contentDescription = null, tint = Line.Muted)
+    }
 
     if (open) {
         // The picker works with midnight UTC.
@@ -379,7 +421,7 @@ fun DateButton(date: LocalDate?, today: LocalDate, onPick: (LocalDate) -> Unit) 
         val picker = rememberDatePickerState(
             initialSelectedDateMillis = date?.let(::millis),
             selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis > millis(today)
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis > millis(after)
             },
         )
         DatePickerDialog(
@@ -401,16 +443,18 @@ fun parsePace(text: String): Int? = parseClock(text)?.takeIf { it in 150..600 }
 @Composable
 fun PaceField(value: String, onChange: (String) -> Unit, label: Int, tried: Boolean, modifier: Modifier = Modifier) {
     val error = tried && parsePace(clockFromDigits(value)) == null
-    OutlinedTextField(
+    TextField(
         value, { onChange(digitsOnly(it, 4)) },
         modifier,
         label = { Text(stringResource(label), maxLines = 1) },
         placeholder = { Text("m:ss") },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        keyboardOptions = numberKeyboard,
+        keyboardActions = closeKeyboard(),
         visualTransformation = ClockTransformation,
         singleLine = true,
         isError = error,
         supportingText = if (error) ({ Text(stringResource(R.string.pace_error)) }) else null,
-        shape = RoundedCornerShape(12.dp),
+        shape = FieldShape,
+        colors = fieldColors(),
     )
 }

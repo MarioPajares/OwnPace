@@ -41,7 +41,6 @@ fun RaceField(
     name: String,
     onName: (String) -> Unit,
     picked: CatalogRace?,
-    missing: Boolean,
     onProfile: (CourseProfile) -> Unit,
     onPick: (CatalogRace?) -> Unit,
 ) {
@@ -71,7 +70,7 @@ fun RaceField(
         }
     }
 
-    OutlinedTextField(
+    TextField(
         name,
         {
             onName(it.take(MAX_NAME))
@@ -80,11 +79,10 @@ fun RaceField(
         Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.race_name)) },
         singleLine = true,
-        shape = RoundedCornerShape(12.dp),
+        shape = FieldShape,
+        colors = fieldColors(),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-        isError = missing,
-        supportingText = if (missing) ({ Text(stringResource(R.string.name_error)) }) else null,
     )
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     if (failed) Text(stringResource(R.string.search_failed), color = Line.Error)
@@ -111,10 +109,14 @@ fun RaceField(
             }
         }
         val climb = picked.climbMeters?.let { " · " + stringResource(R.string.climb, it) }.orEmpty()
-        Muted("${picked.city} · ${picked.date.dayMonth()} ${picked.date.year}$climb")
-        profile?.let { ProfileChart(it) }
         val uri = LocalUriHandler.current
-        TextButton(onClick = { uri.openUri(picked.url) }) { Text(stringResource(R.string.race_source)) }
+        Column(Modifier.fillMaxWidth().background(Line.Raised, FieldShape).padding(start = 16.dp, top = 14.dp, end = 16.dp)) {
+            Muted("${picked.city}$climb")
+            profile?.let { ProfileChart(it) }
+            TextButton(onClick = { uri.openUri(picked.url) }, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.race_source), style = MaterialTheme.typography.labelMedium)
+            }
+        }
     }
 }
 

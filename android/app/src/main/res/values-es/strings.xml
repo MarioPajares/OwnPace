@@ -175,9 +175,6 @@
     <string name="replaces_plan">Sustituye a tu plan actual.</string>
     <string name="recent_result">Tu marca reciente</string>
     <string name="result_error">Escribe un tiempo real, como 48:30 o 1:45:00</string>
-    <string name="target_race">La carrera que quieres hacer</string>
-    <string name="pick_race_date">Elegir la fecha de la carrera</string>
-    <string name="date_error">Elige la fecha de la carrera</string>
     <string name="too_soon">Necesitas al menos %1$d semanas para esta distancia.</string>
     <string name="accept">Aceptar</string>
     <string name="your_paces">Tus ritmos</string>
@@ -201,7 +198,6 @@
     <string name="use_own_paces">Prefiero poner mis ritmos</string>
     <string name="use_result">Usar una marca reciente</string>
     <string name="race_name">Nombre de la carrera</string>
-    <string name="name_error">Escribe el nombre de la carrera</string>
     <string name="search_failed">No se ha podido buscar.</string>
     <string name="no_races">Sin resultados.</string>
     <string name="your_days">Tus días</string>
@@ -218,4 +214,9 @@
     <string name="terrain_flat">Llano</string>
     <string name="terrain_moderate">Medio</string>
     <string name="terrain_hilly">Elevado</string>
+    <string name="race_day">Día de la carrera</string>
+    <string name="training_start">Empiezo a entrenar el</string>
+    <string name="start_after_race">El entrenamiento tiene que empezar antes de la carrera</string>
+    <string name="target_race">Tu carrera</string>
+    <string name="choose_date">Elegir fecha</string>
 </resources>
