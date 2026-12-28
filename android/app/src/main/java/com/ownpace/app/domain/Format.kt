@@ -29,6 +29,13 @@ fun parseClock(text: String): Int? {
     return numbers.fold(0) { total, n -> total * 60 + n }.takeIf { it > 0 }
 }
 
+/** Puts the colons into typed digits: "5000" is "50:00" and "14500" is "1:45:00". */
+fun clockFromDigits(digits: String): String = when {
+    digits.length <= 2 -> digits
+    digits.length <= 4 -> digits.dropLast(2) + ":" + digits.takeLast(2)
+    else -> digits.dropLast(4) + ":" + digits.dropLast(2).takeLast(2) + ":" + digits.takeLast(2)
+}
+
 /** Accepts a comma or a dot as decimal separator. Returns metres. */
 fun parseKm(text: String): Int? =
     text.trim().replace(',', '.').toDoubleOrNull()
