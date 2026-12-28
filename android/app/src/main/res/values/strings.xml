@@ -202,4 +202,10 @@
     <string name="warmup_label">Warm-up (km)</string>
     <string name="cooldown_label">Cool-down (km)</string>
     <string name="copy_week">Copy to next week</string>
+    <string name="paces_unit">Paces in minutes per kilometre.</string>
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="how_to_plan">How do you want to plan?</string>
+    <string name="next_step">Next</string>
+    <string name="plan_automatic_help">Tell us a recent time and your race. You get the whole plan.</string>
+    <string name="plan_own_help">Set your paces and add each workout yourself.</string>
 </resources>
