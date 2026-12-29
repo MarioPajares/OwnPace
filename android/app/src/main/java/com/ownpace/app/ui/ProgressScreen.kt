@@ -37,15 +37,14 @@ fun ProgressScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String
     val since = minOf(plan.start, today, logged.lastOrNull()?.first ?: today)
 
     Screen {
-        Muted(stringResource(R.string.since, since.dayMonth()))
-        Text(stringResource(R.string.progress_title), style = MaterialTheme.typography.headlineLarge)
+        ScreenHeader(stringResource(R.string.since, since.dayMonth()), stringResource(R.string.progress_title))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(km(inPlan.sumOf { it.meters }), style = MaterialTheme.typography.displayLarge)
             Muted(stringResource(R.string.km_run), Modifier.padding(start = 10.dp, bottom = 14.dp))
         }
 
         if (!plan.isEmpty) {
-            SectionTitle(stringResource(R.string.km_per_week))
+            SectionTitle(stringResource(R.string.km_per_week), top = 24.dp)
             WeekChart(planned, done, current)
             Row(Modifier.fillMaxWidth()) {
                 planned.indices.forEach {
@@ -57,11 +56,11 @@ fun ProgressScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String
                 Text("● " + stringResource(R.string.planned), color = Line.Rail, style = MaterialTheme.typography.labelMedium)
             }
 
-            SectionTitle(stringResource(R.string.completed))
+            SectionTitle(stringResource(R.string.completed), top = 24.dp)
             Text(stringResource(R.string.x_of_y, completed, due.size), style = MaterialTheme.typography.titleLarge)
         }
 
-        SectionTitle(stringResource(R.string.latest))
+        SectionTitle(stringResource(R.string.latest), top = 24.dp)
         if (logged.isEmpty()) Muted(stringResource(R.string.no_logs))
         logged.take(10).forEach { (date, log) ->
             val workout = workouts[log.workoutId]

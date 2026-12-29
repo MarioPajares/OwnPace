@@ -33,16 +33,18 @@ fun TodayScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -
             PrimaryButton(stringResource(if (workout != null) R.string.see_workout else R.string.see_next)) { onOpen(target.id) }
         }
     }) {
-        Muted(if (upcoming || plan.isEmpty) today.long() else stringResource(R.string.date_and_week, today.long(), plan.weekOf(today), plan.weeks))
-        Text(stringResource(if (upcoming) R.string.soon_title else R.string.today_title), style = MaterialTheme.typography.headlineLarge)
+        ScreenHeader(
+            if (upcoming || plan.isEmpty) today.long() else stringResource(R.string.date_and_week, today.long(), plan.weekOf(today), plan.weeks),
+            stringResource(if (upcoming) R.string.soon_title else R.string.today_title),
+        )
         if (!upcoming && !plan.isEmpty) WeekLine(state)
 
         Card(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
+            Modifier.fillMaxWidth().padding(top = 16.dp),
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = Line.Raised, contentColor = Line.Text),
         ) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(20.dp)) {
                 if (plan.isEmpty) {
                     Text(stringResource(R.string.no_plan), style = MaterialTheme.typography.headlineSmall)
                 } else if (upcoming) {
@@ -69,7 +71,7 @@ fun TodayScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -
         }
 
         if (runs.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.todays_runs))
+            SectionTitle(stringResource(R.string.todays_runs), top = 28.dp)
             runs.forEach { run ->
                 Surface(onClick = { onActivity(run.workoutId) }, color = Line.Bg) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -81,7 +83,7 @@ fun TodayScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -
         }
 
         if (next != null) {
-            SectionTitle(stringResource(R.string.next))
+            SectionTitle(stringResource(R.string.next), top = 28.dp)
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(stringResource(R.string.next_line, next.date.format("EEEE d"), title(next)), Modifier.weight(1f))
                 Text("${km(next.meters)} km", style = MaterialTheme.typography.titleMedium)

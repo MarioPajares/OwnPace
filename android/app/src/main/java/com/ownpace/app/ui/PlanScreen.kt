@@ -61,11 +61,10 @@ fun PlanScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        plan.raceDate?.let {
-            val text = if (plan.name.isBlank()) stringResource(R.string.race_on, it.dayMonth()) else "${plan.name}, ${it.dayMonth()}"
-            Muted(text, Modifier.padding(top = 4.dp))
+        val race = plan.raceDate?.let {
+            if (plan.name.isBlank()) stringResource(R.string.race_on, it.dayMonth()) else "${plan.name}, ${it.dayMonth()}"
         }
-        Text(stringResource(R.string.plan_title), style = MaterialTheme.typography.headlineLarge)
+        ScreenHeader(race, stringResource(R.string.plan_title))
 
         if (plan.isEmpty) {
             Muted(stringResource(R.string.no_plan))
@@ -75,7 +74,7 @@ fun PlanScreen(
 
         // No view switching with unsaved changes: the month only shows what is saved.
         if (!editing) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
                 listOf(R.string.view_weeks, R.string.view_month).forEachIndexed { index, label ->
                     SegmentedButton(
                         selected = monthly == (index == 1),
@@ -91,7 +90,7 @@ fun PlanScreen(
         if (monthly) {
             MonthView(state, onOpen, onActivity, Modifier.weight(1f))
         } else {
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 (1..plan.weeks).forEach { n ->
                     Column(
                         Modifier.weight(1f).clickable { scope.launch { list.animateScrollToItem(n - 1) } },
@@ -118,16 +117,16 @@ fun PlanScreen(
                         if (n == 1 || monday.month != monday.minusWeeks(1).month) {
                             Text(
                                 monday.format("LLLL").replaceFirstChar { it.uppercase() },
-                                Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineSmall,
+                                Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineSmall,
                             )
                         }
                         Text(
                             stringResource(R.string.week_header, n, monday.format("d MMM"), monday.plusDays(6).format("d MMM")),
-                            Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium,
+                            Modifier.padding(top = 16.dp, bottom = 2.dp), style = MaterialTheme.typography.titleMedium,
                         )
                         Muted(
                             stringResource(R.string.week_progress, km(workouts.sumOf { data.logs[it.id]?.meters ?: 0 }), km(workouts.sumOf { it.meters })),
-                            Modifier.padding(bottom = 4.dp),
+                            Modifier.padding(bottom = 8.dp),
                         )
                         // With pending changes the detail is not opened: it still shows the saved day.
                         WeekDays(

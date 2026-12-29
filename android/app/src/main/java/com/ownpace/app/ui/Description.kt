@@ -32,7 +32,7 @@ private fun description(workout: Workout): String {
 
 @Composable
 private fun stepLine(step: Step): String {
-    val distance = englishDistance(step.meters)
+    val distance = distance(step.meters)
     val range = "${clock(step.fastest)}–${clock(step.slowest)}"
     return when (step.type) {
         StepType.WARMUP -> stringResource(R.string.desc_warmup, distance, range)

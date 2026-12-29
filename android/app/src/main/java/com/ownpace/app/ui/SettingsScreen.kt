@@ -52,9 +52,9 @@ fun SettingsScreen(
 
     Screen {
         BackRow(stringResource(R.string.back), onBack)
-        Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.settings), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.headlineLarge)
 
-        SectionTitle(stringResource(R.string.settings_plan))
+        SectionTitle(stringResource(R.string.settings_plan), top = 20.dp)
         Group {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 if (plan.isEmpty) {
@@ -80,7 +80,7 @@ fun SettingsScreen(
             }
         }
 
-        SectionTitle(stringResource(R.string.settings_watch))
+        SectionTitle(stringResource(R.string.settings_watch), top = 20.dp)
         Group {
             SettingsRow(
                 stringResource(R.string.send_coros), onSend,

@@ -46,23 +46,27 @@ private val overpass = FontFamily(
     },
 )
 
+/** Headings sit tighter than running text. */
 private fun style(size: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
     fontFamily = overpass, fontSize = size.sp, fontWeight = weight,
-    lineHeight = (size * 1.3).sp, fontFeatureSettings = "tnum",
+    lineHeight = (size * if (size >= 20) 1.25 else 1.45).sp, fontFeatureSettings = "tnum",
 )
 
+// Steps: screen title 28, big figure or card title 22, item title 17, text 16 to 13, smallest 12.
 private val type = Typography(
     displayLarge = style(64, FontWeight.ExtraBold),
-    headlineLarge = style(30, FontWeight.ExtraBold),
-    headlineSmall = style(24, FontWeight.ExtraBold),
-    titleLarge = style(22, FontWeight.ExtraBold),
+    displayMedium = style(48, FontWeight.ExtraBold),
+    headlineLarge = style(28, FontWeight.ExtraBold),
+    headlineMedium = style(26, FontWeight.ExtraBold),
+    headlineSmall = style(22, FontWeight.ExtraBold),
+    titleLarge = style(20, FontWeight.ExtraBold),
     titleMedium = style(17, FontWeight.ExtraBold),
-    bodyLarge = style(15),
-    bodyMedium = style(14),
-    bodySmall = style(13),
+    bodyLarge = style(16),
+    bodyMedium = style(15),
+    bodySmall = style(14),
     labelLarge = style(16, FontWeight.ExtraBold),
-    labelMedium = style(12, FontWeight.SemiBold),
-    labelSmall = style(11, FontWeight.SemiBold),
+    labelMedium = style(13, FontWeight.SemiBold),
+    labelSmall = style(12, FontWeight.SemiBold),
 )
 
 @Composable

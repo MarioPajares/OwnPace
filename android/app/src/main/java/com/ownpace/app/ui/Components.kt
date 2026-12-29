@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ownpace.app.R
 import com.ownpace.app.domain.*
@@ -56,8 +57,17 @@ fun Muted(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, color = Line.Muted, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-fun SectionTitle(text: String) =
-    Text(text, Modifier.padding(top = 12.dp, bottom = 4.dp), color = Line.Muted, style = MaterialTheme.typography.bodyMedium)
+fun SectionTitle(text: String, top: Dp = 12.dp) =
+    Text(text, Modifier.padding(top = top, bottom = 6.dp), color = Line.Muted, style = MaterialTheme.typography.bodyMedium)
+
+/** The heading of a main screen: a line of context above its title, clear of what follows. */
+@Composable
+fun ScreenHeader(context: String?, title: String) =
+    // The end stays free for the settings button.
+    Column(Modifier.padding(top = 12.dp, end = 48.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        context?.let { Muted(it) }
+        Text(title, style = MaterialTheme.typography.headlineLarge)
+    }
 
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit) = PrimaryButton(text, true, onClick)
@@ -111,9 +121,6 @@ fun kindLabel(kind: Kind) = stringResource(
 /** 1000 -> "1 km"; 800 -> "800 m". */
 fun distance(meters: Int): String = if (meters < 1000) "$meters m" else "${km(meters)} km"
 
-/** Distance as written in English, for titles and descriptions. */
-fun englishDistance(meters: Int): String = distance(meters).replace(',', '.')
-
 @Composable
 fun title(workout: Workout): String = title(workout, LocalContext.current.resources)
 
@@ -122,7 +129,7 @@ fun title(workout: Workout, resources: Resources): String {
     val reps = main?.repeats ?: 1
     val meters = main?.steps?.first()?.meters ?: 0
     fun name(base: Int) = resources.getString(base).let {
-        if (reps > 1) "$it $reps × ${englishDistance(meters)}" else "$it ${englishDistance(meters)}"
+        if (reps > 1) "$it $reps × ${distance(meters)}" else "$it ${distance(meters)}"
     }
     return when (workout.kind) {
         Kind.EASY -> resources.getString(
@@ -133,7 +140,7 @@ fun title(workout: Workout, resources: Resources): String {
         )
         Kind.RACE -> resources.getString(raceName(RaceDistance.entries.firstOrNull { it.meters == workout.meters }))
         Kind.INTERVALS -> name(R.string.intervals_name)
-        Kind.HILLS -> resources.getString(R.string.hills_title, reps, englishDistance(meters))
+        Kind.HILLS -> resources.getString(R.string.hills_title, reps, distance(meters))
         Kind.THRESHOLD -> name(R.string.threshold_name)
         Kind.RACE_PACE -> name(R.string.race_pace_name)
     }
