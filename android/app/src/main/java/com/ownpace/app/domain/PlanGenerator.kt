@@ -76,10 +76,24 @@ object PlanGenerator {
     fun predict(refMeters: Int, refSeconds: Int, meters: Int, exponent: Double = 1.06): Int =
         (refSeconds * (meters.toDouble() / refMeters).pow(exponent)).roundToInt()
 
-    /** Today's flat time at the race distance. A marathon guessed from less needs volume to hold up. */
+    /**
+     * Marathon from one shorter result and the usual weekly volume: model 1 of Vickers and Vertosick (2016),
+     * https://doi.org/10.1186/s13102-016-0052-y. Riegel alone is too optimistic at this distance.
+     */
+    private fun vickers(refMeters: Int, refSeconds: Int, weeklyKm: Int): Int {
+        val meters = RaceDistance.MARATHON.meters
+        val riegelSpeed = meters.toDouble() / predict(refMeters, refSeconds, meters, 1.07)
+        val tensOfMiles = weeklyKm / 1.609344 / 10
+        return (meters / (0.16018617 + 0.83076202 * riegelSpeed + 0.06423826 * tensOfMiles)).roundToInt()
+    }
+
+    /** Today's flat time at the race distance. Without the weekly volume a marathon is guessed with caution. */
     fun current(reference: RaceDistance, seconds: Int, target: RaceDistance, weeklyKm: Int? = null): Int {
-        val short = target == RaceDistance.MARATHON && reference != target && (weeklyKm ?: 0) < 50
-        return predict(reference.meters, seconds, target.meters, if (short) 1.08 else 1.06)
+        if (target != RaceDistance.MARATHON || reference == target) {
+            return predict(reference.meters, seconds, target.meters)
+        }
+        return if (weeklyKm != null && weeklyKm > 0) vickers(reference.meters, seconds, weeklyKm)
+        else predict(reference.meters, seconds, target.meters, 1.08)
     }
 
     /** Largest share of the time it is realistic to gain: 0.4 % a week, up to 5 %. */
