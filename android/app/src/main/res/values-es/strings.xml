@@ -228,4 +228,6 @@
     <string name="not_connected">Sin conectar</string>
     <string name="pending_count">%1$d pendientes</string>
     <string name="no_active_plan">Sin plan activo</string>
+    <string name="modify_plan">Modificar plan</string>
+    <string name="changes_from_today">Cambia tus entrenos pendientes desde hoy</string>
 </resources>

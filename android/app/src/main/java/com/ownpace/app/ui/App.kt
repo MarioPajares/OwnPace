@@ -136,11 +136,20 @@ fun App(viewModel: AppViewModel = viewModel()) {
                         onCreate = { viewModel.savePlan(it); nav.popBackStack() },
                     )
                 }
+                composable("modify") {
+                    NewPlanScreen(
+                        ui.today, replaces = false,
+                        onBack = { nav.popBackStack() },
+                        onCreate = { viewModel.savePlan(it); nav.popBackStack() },
+                        editing = ui.data.plan, done = ui.data.logs.keys,
+                    )
+                }
                 composable("settings") {
                     SettingsScreen(
                         ui,
                         onBack = { nav.popBackStack() },
                         onNewPlan = { nav.navigate("new") },
+                        onModifyPlan = { nav.navigate("modify") },
                         onCancelPlan = viewModel::cancelPlan,
                         onSend = { nav.navigate("coros") },
                         onImport = { viewModel.importRuns(asked = true) },

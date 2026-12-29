@@ -1,5 +1,6 @@
 package com.ownpace.app.domain
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
@@ -50,6 +51,23 @@ data class Workout(
     val intervals: Block? get() = blocks.firstOrNull { it.repeats > 1 }
 }
 
+/** What the plan was built from, kept so it can be changed later. */
+data class PlanSettings(
+    val target: RaceDistance,
+    val raceDate: LocalDate,
+    val reference: RaceDistance,
+    val referenceSeconds: Int,
+    /** The day training starts. */
+    val from: LocalDate,
+    val available: Set<DayOfWeek>,
+    val longRun: DayOfWeek,
+    val runs: Int,
+    val fitness: Fitness,
+    /** Since when the weekly and longest distances, and the recent result, count. */
+    val volumeSince: LocalDate = from,
+    val markSince: LocalDate = from,
+)
+
 /** Training paces in seconds per kilometre; [goal] is the race pace. */
 data class Paces(val easy: Int, val threshold: Int, val interval: Int, val goal: Int)
 
@@ -61,6 +79,8 @@ data class Plan(
     val paces: Paces? = null,
     /** The race course; own plans have none. */
     val course: Course? = null,
+    /** Plans made before they were stored have none. */
+    val settings: PlanSettings? = null,
 ) {
     val isEmpty: Boolean get() = workouts.isEmpty()
     val raceDate: LocalDate? get() = workouts.firstOrNull { it.kind == Kind.RACE }?.date

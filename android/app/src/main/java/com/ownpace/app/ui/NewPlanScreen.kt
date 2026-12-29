@@ -42,31 +42,57 @@ import java.time.format.TextStyle
 import kotlin.math.roundToInt
 
 @Composable
-fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCreate: (Plan) -> Unit) {
-    var reference by rememberSaveable { mutableStateOf(RaceDistance.TEN_K) }
-    var target by rememberSaveable { mutableStateOf(RaceDistance.TEN_K) }
-    var time by rememberSaveable { mutableStateOf<Int?>(null) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var date by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+fun NewPlanScreen(
+    today: LocalDate,
+    replaces: Boolean,
+    onBack: () -> Unit,
+    onCreate: (Plan) -> Unit,
+    /** The plan being changed; null when making a new one. */
+    editing: Plan? = null,
+    done: Set<String> = emptySet(),
+) {
+    val old = editing?.settings
+    // A plan made before its answers were stored only tells some of them.
+    val initialTarget = old?.target
+        ?: editing?.workouts?.lastOrNull { it.kind == Kind.RACE }?.meters
+            ?.let { meters -> RaceDistance.entries.minBy { kotlin.math.abs(it.meters - meters) } }
+        ?: RaceDistance.TEN_K
+    val initialDays = old?.available
+        ?: editing?.workouts?.filter { it.kind != Kind.RACE && it.week == 2 }?.map { it.date.dayOfWeek }?.toSet()
+            ?.takeIf { it.size >= TrainingDays.MIN }
+        ?: TrainingDays.DEFAULT.days
+    val initialLongRun = old?.longRun
+        ?: editing?.workouts?.firstOrNull { it.kind == Kind.LONG }?.date?.dayOfWeek?.takeIf { it in initialDays }
+        ?: TrainingDays.DEFAULT.longRun.takeIf { it in initialDays }
+        ?: initialDays.max()
+
+    var reference by rememberSaveable { mutableStateOf(old?.reference ?: initialTarget) }
+    var target by rememberSaveable { mutableStateOf(initialTarget) }
+    var time by rememberSaveable { mutableStateOf(old?.referenceSeconds) }
+    var name by rememberSaveable { mutableStateOf(editing?.name.orEmpty()) }
+    var date by rememberSaveable { mutableStateOf(editing?.raceDate) }
     var chosenStart by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    val start = chosenStart?.takeIf { it >= today } ?: PlanGenerator.defaultStart(today)
-    var weekly by rememberSaveable { mutableStateOf("") }
-    var longest by rememberSaveable { mutableStateOf("") }
-    var goalTime by rememberSaveable { mutableStateOf<Int?>(null) }
-    var hasGoal by rememberSaveable { mutableStateOf(false) }
-    var injured by rememberSaveable { mutableStateOf(false) }
+    val start = chosenStart?.takeIf { it >= today }
+        ?: old?.from ?: editing?.start ?: PlanGenerator.defaultStart(today)
+    var weekly by rememberSaveable { mutableStateOf(old?.fitness?.weeklyKm?.toString().orEmpty()) }
+    var longest by rememberSaveable { mutableStateOf(old?.fitness?.longestKm?.toString().orEmpty()) }
+    var goalTime by rememberSaveable { mutableStateOf(old?.fitness?.goalSeconds) }
+    var hasGoal by rememberSaveable { mutableStateOf(old?.fitness?.goalSeconds != null) }
+    var injured by rememberSaveable { mutableStateOf(old?.fitness?.injured == true) }
 
     val recent = time ?: usualSeconds(reference.meters)
-    val seconds = recent.takeIf { PlanGenerator.isPlausible(reference, it) }
+    // Changing a plan without a stored result, the runner has to give it: a made-up one would set the paces.
+    val given = editing == null || time != null
+    val seconds = recent.takeIf { given && PlanGenerator.isPlausible(reference, it) }
     val tooSoon = date?.let { PlanGenerator.weeksUntil(start, it) < target.minWeeks } == true
     val startsLate = date?.let { start >= it } == true
 
     // Bit 0 is Monday. The default is the plan's usual four days.
-    var days by rememberSaveable { mutableIntStateOf(bits(TrainingDays.DEFAULT.days)) }
-    var longRun by rememberSaveable { mutableStateOf(TrainingDays.DEFAULT.longRun) }
+    var days by rememberSaveable { mutableIntStateOf(bits(initialDays)) }
+    var longRun by rememberSaveable { mutableStateOf(initialLongRun) }
     val chosenDays = DayOfWeek.entries.filter { days and bit(it) != 0 }.toSet()
     // How many of those to run each week.
-    var runs by rememberSaveable { mutableIntStateOf(TrainingDays.DEFAULT.days.size) }
+    var runs by rememberSaveable { mutableIntStateOf(old?.runs ?: initialDays.size) }
 
     // The goal wheels start at what the recent result predicts.
     val goalShown = goalTime ?: seconds?.let { PlanGenerator.predict(reference.meters, it, target.meters) }
@@ -78,7 +104,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     var step by rememberSaveable { mutableIntStateOf(0) }
     var race by remember { mutableStateOf<CatalogRace?>(null) }
     var profile by remember { mutableStateOf<CourseProfile?>(null) }
-    var terrain by rememberSaveable { mutableStateOf<Terrain?>(null) }
+    var terrain by rememberSaveable { mutableStateOf(editing?.course?.terrain) }
     // From the calendar when it has the race; otherwise from what the runner picks.
     // The calendar's total climb decides the level, so it matches the figure on the race card.
     val climbPerKm = race?.climbMeters?.let { it * 1000.0 / target.meters }
@@ -86,6 +112,11 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
         ?: profile?.let { Course.of(it.heights, target.meters).terrain }
         ?: terrain
     fun course(): Course {
+        // The same race keeps the course it had, which may be measured.
+        val kept = editing?.course?.takeIf {
+            race == null && name == editing.name && target == initialTarget && terrain == it.terrain
+        }
+        if (kept != null) return kept
         val measured = profile?.let { Course.of(it.heights, target.meters) }
         val level = level() ?: Terrain.FLAT
         return measured?.copy(terrain = level, climbPerKm = climbPerKm?.roundToInt() ?: measured.climbPerKm)
@@ -93,9 +124,19 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     }
     // A goal beyond what there is time to gain is worth a warning, not a block.
     val raceDay = date
+    // A new result or new distances count from today; the rest keeps its place in the plan.
+    val sinceNow = maxOf(today, start)
+    val markSince =
+        if (old != null && reference == old.reference && seconds == old.referenceSeconds && start == old.from) old.markSince
+        else if (editing == null) start else sinceNow
+    val volumeSince =
+        if (old != null && weekly.toIntOrNull() == old.fitness.weeklyKm &&
+            longest.toIntOrNull() == old.fitness.longestKm && start == old.from
+        ) old.volumeSince
+        else if (editing == null) start else sinceNow
     val best = if (seconds == null || raceDay == null) null else PlanGenerator.bestTime(
         PlanGenerator.current(reference, seconds, target, weekly.toIntOrNull()),
-        PlanGenerator.weeksUntil(start, raceDay), course(),
+        PlanGenerator.weeksUntil(markSince, raceDay), course(),
     )
     val goalTooFast = goalSeconds != null && best != null && goalSeconds < best
     fun goTo(next: Int) {
@@ -109,14 +150,20 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
         val id = System.currentTimeMillis()
         if (tooSoon) return
         if (seconds != null && chosenDays.size >= runs) {
-            val training = TrainingDays.spread(chosenDays, longRun, runs)
             val fitness = Fitness(weekly.toIntOrNull(), longest.toIntOrNull(), goalSeconds, injured)
-            onCreate(PlanGenerator.generate(target, raceDate, reference, seconds, name, start, id, training, fitness, course()))
+            val settings = PlanSettings(
+                target, raceDate, reference, seconds, start, chosenDays, longRun, runs, fitness,
+                volumeSince, markSince,
+            )
+            onCreate(
+                if (editing == null) PlanGenerator.build(settings, name, course(), id)
+                else PlanGenerator.modify(editing, settings, name, course(), id, today, done),
+            )
         }
     }
 
     val complete = when (step) {
-        0 -> name.isNotBlank() && date != null && !startsLate && !tooSoon && level() != null
+        0 -> name.isNotBlank() && date?.let { it > today } == true && !startsLate && !tooSoon && level() != null
         1 -> seconds != null && !tooSoon
         2 -> !goalWrong
         else -> chosenDays.size >= runs
@@ -124,7 +171,8 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
 
     Screen(actions = {
         val last = step == steps - 1
-        PrimaryButton(stringResource(if (last) R.string.create_plan else R.string.next_step), complete) {
+        val finish = if (editing == null) R.string.create_plan else R.string.save_changes
+        PrimaryButton(stringResource(if (last) finish else R.string.next_step), complete) {
             if (last) create() else goTo(step + 1)
         }
     }) {
@@ -152,6 +200,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                         name = ""
                         date = null
                     }
+                    if (it != target) goalTime = null
                     target = it
                 }
                 val half = when (target) {
@@ -159,7 +208,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                     RaceDistance.MARATHON -> false
                     else -> null
                 }
-                RaceField(half, name, { name = it }, race, onProfile = { profile = it }) {
+                RaceField(half, name, { name = it }, race, known = editing?.name, onProfile = { profile = it }) {
                     if (it?.slug != race?.slug) profile = null
                     race = it
                     // Without a confirmed date the runner picks it; an earlier race's date must not stay.
@@ -220,6 +269,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                 }
                 SectionTitle(stringResource(R.string.long_run_day))
                 DayPicker(setOf(longRun).intersect(chosenDays), enabled = { it in chosenDays }) { longRun = it }
+                if (editing != null) Muted(stringResource(R.string.changes_from_today))
             }
         }
     }

@@ -1,16 +1,25 @@
 package com.ownpace.app.domain
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
  * The plan as text, one record per line, so it can be stored in a single database column.
- * P plan, C course, W workout, B block and S step; each record belongs to the one above it.
+ * P plan, C course, A the answers it was built from, W workout, B block and S step; each record belongs to the one above it.
  */
 object PlanText {
     fun encode(plan: Plan): String = buildString {
         val paces = plan.paces?.run { "|$easy|$threshold|$interval|$goal" }.orEmpty()
         appendLine("P|${plan.start}|${plan.weeks}|${clean(plan.name)}$paces")
         plan.course?.run { appendLine("C|$terrain|$climbPerKm|$hill|$altitude") }
+        plan.settings?.run {
+            val days = available.sorted().joinToString(",")
+            appendLine(
+                "A|$target|$raceDate|$reference|$referenceSeconds|$from|$days|$longRun|$runs|" +
+                    "${fitness.weeklyKm ?: ""}|${fitness.longestKm ?: ""}|${fitness.goalSeconds ?: ""}|" +
+                    "${fitness.injured}|$volumeSince|$markSince",
+            )
+        }
         plan.workouts.forEach { w ->
             appendLine("W|${w.id}|${w.date}|${w.week}|${w.kind}")
             w.blocks.forEach { b ->
@@ -41,7 +50,16 @@ object PlanText {
         val paces = if (head.size < 8) null else Paces(head[4].toInt(), head[5].toInt(), head[6].toInt(), head[7].toInt())
         val c = rows.firstOrNull { it[0] == "C" }
         val course = c?.let { Course(Terrain.valueOf(it[1]), it[2].toInt(), it[3].toDouble(), it.getOrNull(4)?.toDouble() ?: 1.0) }
-        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3], paces, course)
+        val settings = rows.firstOrNull { it[0] == "A" }?.let {
+            PlanSettings(
+                RaceDistance.valueOf(it[1]), LocalDate.parse(it[2]), RaceDistance.valueOf(it[3]), it[4].toInt(),
+                LocalDate.parse(it[5]), it[6].split(',').map(DayOfWeek::valueOf).toSet(), DayOfWeek.valueOf(it[7]),
+                it[8].toInt(),
+                Fitness(it[9].toIntOrNull(), it[10].toIntOrNull(), it[11].toIntOrNull(), it[12].toBoolean()),
+                LocalDate.parse(it[13]), LocalDate.parse(it[14]),
+            )
+        }
+        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3], paces, course, settings)
     }
 
     private fun clean(name: String) = name.replace('|', ' ').replace('\n', ' ').trim()

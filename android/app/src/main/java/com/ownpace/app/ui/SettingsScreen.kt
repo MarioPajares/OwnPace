@@ -24,6 +24,7 @@ fun SettingsScreen(
     state: UiState,
     onBack: () -> Unit,
     onNewPlan: () -> Unit,
+    onModifyPlan: () -> Unit,
     onCancelPlan: () -> Unit,
     onSend: () -> Unit,
     onImport: () -> Unit,
@@ -67,6 +68,11 @@ fun SettingsScreen(
                 }
             }
             HorizontalDivider(color = Line.Divider)
+            // Only a plan with a race still ahead can be changed.
+            if (race != null && race.date > today) {
+                SettingsRow(stringResource(R.string.modify_plan), onModifyPlan)
+                HorizontalDivider(color = Line.Divider)
+            }
             SettingsRow(stringResource(R.string.new_plan), onNewPlan)
             if (!plan.isEmpty) {
                 HorizontalDivider(color = Line.Divider)
