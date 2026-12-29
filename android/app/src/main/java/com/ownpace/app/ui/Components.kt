@@ -125,7 +125,9 @@ fun title(workout: Workout, resources: Resources): String {
         if (reps > 1) "$it $reps × ${englishDistance(meters)}" else "$it ${englishDistance(meters)}"
     }
     return when (workout.kind) {
-        Kind.EASY -> resources.getString(R.string.easy_run)
+        Kind.EASY -> resources.getString(
+            if (workout.steps.any { it.type == StepType.GOAL }) R.string.progression_run else R.string.easy_run,
+        )
         Kind.LONG -> resources.getString(
             if (workout.steps.any { it.type == StepType.GOAL }) R.string.long_run_goal else R.string.long_run,
         )

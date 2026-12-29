@@ -9,7 +9,7 @@ data class WorkoutSpec(
     val meters: Int,
     val reps: Int = 1,
     val restSeconds: Int = 0,
-    /** Long runs only: last part run at race pace. */
+    /** Easy and long runs: last part run at race pace. */
     val finishMeters: Int = 0,
     val warmupMeters: Int = 0,
     val cooldownMeters: Int = 0,
@@ -26,15 +26,17 @@ data class WorkoutSpec(
             return framed(Block(Section.MAIN, listOfNotNull(step(type, meters, pace), rest), reps))
         }
         return when (kind) {
-            Kind.EASY -> listOf(main(step(StepType.EASY, meters, pace)))
             Kind.RACE -> listOf(main(step(StepType.RACE, meters, pace)))
-            Kind.LONG -> if (finishMeters <= 0 || finishMeters >= meters) {
-                listOf(main(step(StepType.LONG, meters, pace)))
-            } else {
-                listOf(
-                    Block(Section.WARMUP, listOf(step(StepType.LONG, meters - finishMeters, pace))),
-                    main(step(StepType.GOAL, finishMeters, paces.goal)),
-                )
+            Kind.EASY, Kind.LONG -> {
+                val type = if (kind == Kind.EASY) StepType.EASY else StepType.LONG
+                if (finishMeters <= 0 || finishMeters >= meters) {
+                    listOf(main(step(type, meters, pace)))
+                } else {
+                    listOf(
+                        Block(Section.WARMUP, listOf(step(type, meters - finishMeters, pace))),
+                        main(step(StepType.GOAL, finishMeters, paces.goal)),
+                    )
+                }
             }
             Kind.INTERVALS -> repeated(StepType.FAST)
             Kind.THRESHOLD -> repeated(StepType.THRESHOLD)
@@ -53,9 +55,9 @@ data class WorkoutSpec(
             val main = workout.blocks.first { it.section == Section.MAIN }
             val first = main.steps.first()
             return when (workout.kind) {
-                Kind.EASY, Kind.RACE -> WorkoutSpec(workout.kind, first.pace, workout.meters)
-                Kind.LONG -> WorkoutSpec(
-                    Kind.LONG, workout.steps.first().pace, workout.meters,
+                Kind.RACE -> WorkoutSpec(workout.kind, first.pace, workout.meters)
+                Kind.EASY, Kind.LONG -> WorkoutSpec(
+                    workout.kind, workout.steps.first().pace, workout.meters,
                     finishMeters = workout.steps.filter { it.type == StepType.GOAL }.sumOf { it.meters },
                 )
                 else -> WorkoutSpec(

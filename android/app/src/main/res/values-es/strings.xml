@@ -205,7 +205,6 @@
     <string name="weekly_km">Kilómetros por semana (opcional)</string>
     <string name="longest_km">Tirada más larga reciente en km (opcional)</string>
     <string name="injured">Lesión o molestias recientes</string>
-    <string name="goal_too_fast">Mucho más rápido de lo que indica tu marca (%1$s).</string>
     <string name="terrain">Desnivel</string>
     <string name="terrain_flat">Llano</string>
     <string name="terrain_moderate">Medio</string>
@@ -216,6 +215,8 @@
     <string name="target_race">Tu carrera</string>
     <string name="choose_date">Elegir fecha</string>
     <string name="date_unconfirmed">Fecha por confirmar</string>
+    <string name="progression_run">Rodaje con final rápido</string>
+    <string name="goal_too_fast">El tiempo más realista para esta carrera es %1$s</string>
     <string name="time_sentence">Ahora puedo correr %1$s en %2$s</string>
     <string name="has_goal">Tengo un tiempo objetivo</string>
     <string name="days_per_week">días por semana</string>

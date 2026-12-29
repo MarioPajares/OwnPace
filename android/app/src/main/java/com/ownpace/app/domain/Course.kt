@@ -4,12 +4,18 @@ import kotlin.math.roundToInt
 
 enum class Terrain { FLAT, MODERATE, HILLY }
 
-/** How hilly the race is, and what that does to the time: [hill] multiplies the flat time. */
+/**
+ * What the race course does to the time. Each factor multiplies the time of a flat,
+ * sea-level race.
+ */
 data class Course(
     val terrain: Terrain,
     val climbPerKm: Int,
     val hill: Double = 1.0,
+    val altitude: Double = 1.0,
 ) {
+    val factor: Double get() = hill * altitude
+
     companion object {
         /** A race the calendar does not have: only how hilly the runner says it is. */
         fun custom(terrain: Terrain) = when (terrain) {
@@ -29,10 +35,12 @@ data class Course(
             val segment = meters.toDouble() / (heights.size - 1)
             val rises = heights.zipWithNext { a, b -> (b - a).toDouble() }
             val climbPerKm = rises.filter { it > 0 }.sum() / (meters / 1000.0)
+            val mean = heights.average()
             return Course(
                 terrain(climbPerKm),
                 climbPerKm.roundToInt(),
                 hill = rises.map { slopeFactor(it / segment) }.average(),
+                altitude = 1 + 0.015 * maxOf(0.0, mean - 1000) / 500,
             )
         }
 

@@ -91,11 +91,13 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
         return measured?.copy(terrain = level, climbPerKm = climbPerKm?.roundToInt() ?: measured.climbPerKm)
             ?: Course.custom(level)
     }
-    // A goal well beyond what the recent result predicts is worth a warning, not a block.
-    val predicted = seconds?.let {
-        (PlanGenerator.predict(reference.meters, it, target.meters) * course().hill).roundToInt()
-    }
-    val goalTooFast = goalSeconds != null && predicted != null && goalSeconds < predicted * 0.92
+    // A goal beyond what there is time to gain is worth a warning, not a block.
+    val raceDay = date
+    val best = if (seconds == null || raceDay == null) null else PlanGenerator.bestTime(
+        PlanGenerator.current(reference, seconds, target, weekly.toIntOrNull()),
+        PlanGenerator.weeksUntil(start, raceDay), course(),
+    )
+    val goalTooFast = goalSeconds != null && best != null && goalSeconds < best
     fun goTo(next: Int) {
         step = next
     }
@@ -191,7 +193,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                 if (hasGoal) TimeWheel(goalShown) { goalTime = it }
                 if (goalWrong) Text(stringResource(R.string.result_error), color = Line.Error)
                 if (goalTooFast) {
-                    Text(stringResource(R.string.goal_too_fast, clock(predicted!!)), color = Line.Error)
+                    Text(stringResource(R.string.goal_too_fast, clock(best!!)), color = Line.Error)
                 }
                 Row(
                     Modifier.fillMaxWidth().toggleable(value = injured, role = Role.Switch) { injured = it },

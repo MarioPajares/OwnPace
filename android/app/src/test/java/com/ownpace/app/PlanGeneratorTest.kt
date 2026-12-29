@@ -101,8 +101,8 @@ class PlanGeneratorTest {
     }
 
     @Test fun `a goal time sets the race pace only`() {
-        val plan = fit(Fitness(goalSeconds = 6000))
-        assertEquals(284, plan.paces!!.goal)
+        val plan = fit(Fitness(goalSeconds = 6200))
+        assertEquals(294, plan.paces!!.goal)
         assertEquals(fit(Fitness()).paces!!.easy, plan.paces!!.easy)
     }
 

@@ -42,8 +42,8 @@ data class Workout(
     val seconds: Int get() = steps.sumOf { it.seconds }
     /** Pace of the first main step; null for hills. */
     val mainPace: Int? get() {
-        // In these long runs the easy opening pace leads, not the fast section.
-        val block = if (kind == Kind.LONG) blocks.firstOrNull()
+        // In runs with a faster finish the easy opening pace leads, not the fast section.
+        val block = if (kind == Kind.LONG || kind == Kind.EASY) blocks.firstOrNull()
         else blocks.firstOrNull { it.section == Section.MAIN }
         return block?.steps?.first()?.takeUnless { it.type.byEffort }?.pace
     }

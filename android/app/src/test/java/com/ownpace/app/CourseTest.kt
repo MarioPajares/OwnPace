@@ -39,14 +39,21 @@ class CourseTest {
         assertEquals(flat.paces, hilly.paces)
     }
 
+    // A reachable goal: anything faster than the improvement limit is capped.
     @Test fun `a goal time is the time on race day`() {
-        val hilly = plan(Course.custom(Terrain.HILLY), Fitness(goalSeconds = 6000))
-        assertEquals(284, hilly.racePace())
-        assertTrue(hilly.paces!!.goal < 284)
+        val hilly = plan(Course.custom(Terrain.HILLY), Fitness(goalSeconds = 6800))
+        assertEquals(322, hilly.racePace())
+        assertTrue(hilly.paces!!.goal < 322)
     }
 
     @Test fun `the course is kept when the plan is stored`() {
         val plan = plan(Course.custom(Terrain.MODERATE))
         assertEquals(plan, PlanText.decode(PlanText.encode(plan)))
+    }
+
+    @Test fun `a plan stored without altitude is still read`() {
+        val plan = plan(Course.custom(Terrain.MODERATE))
+        val old = PlanText.encode(plan).replace("|1.02|1.0", "|1.02")
+        assertEquals(plan, PlanText.decode(old))
     }
 }
