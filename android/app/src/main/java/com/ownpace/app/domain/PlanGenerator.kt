@@ -138,6 +138,36 @@ object PlanGenerator {
     fun defaultStart(today: LocalDate): LocalDate = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY))
     private fun monday(date: LocalDate) = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
+    /** The plan for [settings]. */
+    fun build(settings: PlanSettings, name: String, course: Course, id: Long): Plan = with(settings) {
+        val training = TrainingDays.spread(available, longRun, runs)
+        generate(
+            target, raceDate, reference, referenceSeconds, name, from, id, training, fitness, course,
+            volumeSince, markSince,
+        ).copy(settings = settings)
+    }
+
+    /**
+     * [old] changed to [settings] from [today] on: what was already planned before, or has a
+     * result in [done], stays as it was.
+     */
+    fun modify(
+        old: Plan, settings: PlanSettings, name: String, course: Course, id: Long, today: LocalDate,
+        done: Set<String>,
+    ): Plan {
+        val new = build(settings, name, course, id)
+        val kept = old.workouts.filter { it.date < today || it.id in done }
+        val taken = kept.map { it.date }.toSet()
+        val workouts = kept + new.workouts.filter { it.date >= today && it.date !in taken }
+        val start = minOf(new.start, monday(workouts.minOfOrNull { it.date } ?: new.start))
+        fun week(date: LocalDate) = ChronoUnit.WEEKS.between(start, monday(date)).toInt() + 1
+        return new.copy(
+            start = start,
+            weeks = week(settings.raceDate),
+            workouts = workouts.map { it.copy(week = week(it.date)) }.sortedBy { it.date },
+        )
+    }
+
     private class Volume(val easy: IntRange, val long: IntRange, val goalMeters: Int, val goalReps: IntRange)
 
     private fun volume(distance: RaceDistance) = when (distance) {
@@ -169,17 +199,24 @@ object PlanGenerator {
         target: RaceDistance, raceDate: LocalDate, reference: RaceDistance, referenceSeconds: Int,
         name: String, from: LocalDate, id: Long, training: TrainingDays = TrainingDays.DEFAULT,
         fitness: Fitness = Fitness(), course: Course = Course.custom(Terrain.FLAT),
+        volumeSince: LocalDate = from, markSince: LocalDate = from,
     ): Plan {
         val available = weeksUntil(from, raceDate)
         require(available >= target.minWeeks) { "Not enough weeks: $available" }
         val weeks = minOf(available, MAX_WEEKS)
         val start = monday(raceDate).minusWeeks(weeks - 1L)
+        // Distances grow from the week they were given, and only the weeks left after
+        // the recent result count for getting faster.
+        fun weekIndex(date: LocalDate) =
+            ChronoUnit.WEEKS.between(start, monday(date)).toInt().coerceIn(0, weeks - 1)
+        val volumeFrom = weekIndex(volumeSince)
+        val gain = improvement(weeks - weekIndex(markSince))
         // Training paces start at the recent result and get faster phase by phase. The race pace
         // follows the goal, a race-day time, and never goes beyond what there is time to gain.
         val current = current(reference, referenceSeconds, target, fitness.weeklyKm)
         val flatGoal = fitness.goalSeconds
-            ?.let { maxOf(it / course.factor, current * (1 - improvement(weeks))) }
-            ?: (current * (1 - improvement(weeks)))
+            ?.let { maxOf(it / course.factor, current * (1 - gain)) }
+            ?: (current * (1 - gain))
         val paces = paces(reference, referenceSeconds, target, fitness.weeklyKm)
             .copy(goal = (flatGoal * 1000 / target.meters).roundToInt())
         val racePace = (flatGoal * course.factor * 1000 / target.meters).roundToInt()
@@ -214,22 +251,22 @@ object PlanGenerator {
         fun add(week: Int, date: LocalDate, spec: WorkoutSpec, at: Paces) {
             workouts += Workout("p$id-$date", date, week, spec.kind, spec.blocks(at))
         }
-        val sharpest = faster(paces, improvement(weeks))
+        val sharpest = faster(paces, gain)
 
         for ((index, phase) in phases.withIndex()) {
             val progress = if (phases.size > 1) index / (phases.size - 1.0) else 1.0
             val taper = phase == Phase.TAPER
             val lighter = !taper && index % 4 == 3 && index < phases.lastIndex
             if (!taper && !lighter) {
-                if (index > 0) weekly = minOf(peak, weekly * 1.1)
-                longest = minOf(volume.long.last.toDouble(), longest + 2)
+                if (index > volumeFrom) weekly = minOf(peak, weekly * 1.1)
+                if (index >= volumeFrom) longest = minOf(volume.long.last.toDouble(), longest + 2)
             }
             val load = when {
                 taper -> 0.7
                 lighter -> 0.8
                 else -> 1.0
             }
-            val now = faster(paces, improvement(weeks) * reached(phase))
+            val now = faster(paces, gain * reached(phase))
             val care = if (fitness.injured) 0.85 else 1.0
             val weekKm = weekly * load * care
             val longKm = minOf(longest * load * care, weekKm * longShare).roundToInt().coerceAtLeast(3)

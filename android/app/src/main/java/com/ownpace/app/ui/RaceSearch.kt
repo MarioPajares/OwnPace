@@ -42,6 +42,8 @@ fun RaceField(
     name: String,
     onName: (String) -> Unit,
     picked: CatalogRace?,
+    /** A name already chosen before, which is not searched until it is changed. */
+    known: String? = null,
     onProfile: (CourseProfile) -> Unit,
     onPick: (CatalogRace?) -> Unit,
 ) {
@@ -49,7 +51,7 @@ fun RaceField(
     var busy by remember(half) { mutableStateOf(false) }
     var failed by remember(half) { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    val searching = half != null && picked == null && name.trim().length >= MIN_QUERY
+    val searching = half != null && picked == null && name != known && name.trim().length >= MIN_QUERY
 
     // Searches once enough is typed, after a short pause so each letter is not a request.
     // Typing again cancels the search in flight, so a slow answer cannot overwrite a newer one.
