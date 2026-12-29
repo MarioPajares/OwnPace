@@ -223,4 +223,9 @@
     <string name="days_per_week">días por semana</string>
     <string name="fewer_days">Un día menos</string>
     <string name="more_days">Un día más</string>
+    <string name="settings_plan">Plan</string>
+    <string name="settings_watch">Reloj</string>
+    <string name="not_connected">Sin conectar</string>
+    <string name="pending_count">%1$d pendientes</string>
+    <string name="no_active_plan">Sin plan activo</string>
 </resources>

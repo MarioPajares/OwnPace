@@ -136,6 +136,16 @@ fun App(viewModel: AppViewModel = viewModel()) {
                         onCreate = { viewModel.savePlan(it); nav.popBackStack() },
                     )
                 }
+                composable("settings") {
+                    SettingsScreen(
+                        ui,
+                        onBack = { nav.popBackStack() },
+                        onNewPlan = { nav.navigate("new") },
+                        onCancelPlan = viewModel::cancelPlan,
+                        onSend = { nav.navigate("coros") },
+                        onImport = { viewModel.importRuns(asked = true) },
+                    )
+                }
                 composable("coros") { CorosScreen(ui, onBack = { nav.popBackStack() }) }
                 composable("progress") {
                     ProgressScreen(ui, open, onActivity = { nav.navigate("activity/$it") })
@@ -173,49 +183,12 @@ fun App(viewModel: AppViewModel = viewModel()) {
                 }
             }
             if (tabs.any { it.route == route }) {
-                SettingsMenu(
-                    onNewPlan = { nav.navigate("new") },
-                    onSend = { nav.navigate("coros") },
-                    onImport = { viewModel.importRuns(asked = true) },
-                    onCancelPlan = if (ui.data.plan.isEmpty) null else viewModel::cancelPlan,
+                IconButton(
+                    onClick = { nav.navigate("settings") },
                     modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp),
-                )
-            }
-        }
-    }
-}
-
-/** The actions that talk to the watch, top right. */
-@Composable
-private fun SettingsMenu(onNewPlan: () -> Unit, onSend: () -> Unit, onImport: () -> Unit, onCancelPlan: (() -> Unit)?, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    var confirming by remember { mutableStateOf(false) }
-    if (confirming && onCancelPlan != null) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.cancel_plan)) },
-            text = { Text(stringResource(R.string.cancel_plan_confirm)) },
-            confirmButton = {
-                TextButton(onClick = { confirming = false; onCancelPlan() }) {
-                    Text(stringResource(R.string.cancel_plan), color = Line.Error)
+                ) {
+                    Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
                 }
-            },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.keep_plan)) } },
-        )
-    }
-    Box(modifier) {
-        IconButton(onClick = { open = true }) {
-            Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
-        }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.new_plan)) }, onClick = { open = false; onNewPlan() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.send_coros)) }, onClick = { open = false; onSend() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.import_runs)) }, onClick = { open = false; onImport() })
-            if (onCancelPlan != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.cancel_plan), color = Line.Error) },
-                    onClick = { open = false; confirming = true },
-                )
             }
         }
     }
