@@ -19,14 +19,14 @@ import com.ownpace.app.domain.*
 @Composable
 fun LogScreen(workout: Workout, existing: RunLog?, onBack: () -> Unit, onSave: (RunLog) -> Unit, onDelete: () -> Unit) {
     var distance by rememberSaveable { mutableStateOf(km(existing?.meters ?: workout.meters)) }
-    var time by rememberSaveable { mutableStateOf(existing?.let { clock(it.seconds) } ?: "") }
+    var time by rememberSaveable { mutableIntStateOf(existing?.seconds ?: workout.seconds) }
     var effort by rememberSaveable { mutableIntStateOf(existing?.effort ?: 1) }
     var note by rememberSaveable { mutableStateOf(existing?.note ?: "") }
     var tried by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
 
     val meters = parseKm(distance)
-    val seconds = parseClock(time)
+    val seconds = time.takeIf { it > 0 }
 
     Screen(actions = {
         PrimaryButton(stringResource(R.string.save)) {
@@ -43,9 +43,9 @@ fun LogScreen(workout: Workout, existing: RunLog?, onBack: () -> Unit, onSave: (
 
         Field(distance, { distance = it }, R.string.distance_label, KeyboardType.Decimal,
             if (tried && meters == null) R.string.distance_error else null)
-        // Text keyboard: the numeric one on many phones cannot type ":".
-        Field(time, { time = it }, R.string.time_label, KeyboardType.Ascii,
-            if (tried && seconds == null) R.string.time_error else null)
+        SectionTitle(stringResource(R.string.time_label))
+        TimeWheel(time) { time = it }
+        if (tried && seconds == null) Text(stringResource(R.string.time_error), color = Line.Error)
 
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Muted(stringResource(R.string.average_pace))
