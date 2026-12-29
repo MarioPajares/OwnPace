@@ -19,6 +19,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ownpace.app.R
 import com.ownpace.app.data.RunLog
+import com.ownpace.app.domain.Adjustment
 import java.time.LocalDate
 
 private data class Tab(val route: String, val label: Int, val icon: Int)
@@ -56,6 +57,23 @@ fun App(viewModel: AppViewModel = viewModel()) {
         val duration = if (sync == SendState.Sending) SnackbarDuration.Indefinite else SnackbarDuration.Long
         snackbar.showSnackbar(message, duration = duration)
         viewModel.syncShown()
+    }
+
+    val adjusted = viewModel.adjusted
+    val adjustedMessage = adjusted?.let {
+        stringResource(
+            when (it) {
+                Adjustment.INACTIVE -> R.string.adjusted_inactive
+                Adjustment.REPEATED -> R.string.adjusted_repeated
+                Adjustment.SLOWER -> R.string.adjusted_slower
+                Adjustment.FASTER -> R.string.adjusted_faster
+            },
+        )
+    }
+    LaunchedEffect(adjusted) {
+        if (adjustedMessage == null) return@LaunchedEffect
+        snackbar.showSnackbar(adjustedMessage, duration = SnackbarDuration.Long)
+        viewModel.adjustmentShown()
     }
 
     val import = viewModel.import

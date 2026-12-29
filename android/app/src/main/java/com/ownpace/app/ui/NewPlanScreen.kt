@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ownpace.app.R
 import com.ownpace.app.data.CatalogRace
+import com.ownpace.app.data.CourseProfile
 import com.ownpace.app.domain.*
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -63,13 +64,25 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
 
     val goalSeconds = parseClock(clockFromDigits(goalTime))?.takeIf { PlanGenerator.isPlausible(target, it) }
     val goalWrong = goalTime.isNotEmpty() && goalSeconds == null
-    // A goal well beyond what the recent result predicts is worth a warning, not a block.
-    val predicted = seconds?.let { PlanGenerator.predict(reference.meters, it, target.meters) }
-    val goalTooFast = goalSeconds != null && predicted != null && goalSeconds < predicted * 0.92
 
     // The race, then what you can run today, your training, then your days. An own plan is filled in by hand, so it has no days step.
     var step by rememberSaveable { mutableIntStateOf(0) }
     var race by remember { mutableStateOf<CatalogRace?>(null) }
+    var profile by remember { mutableStateOf<CourseProfile?>(null) }
+    var terrain by rememberSaveable { mutableStateOf(Terrain.FLAT) }
+    // From the calendar's profile when there is one; otherwise from what the runner picks.
+    fun course(): Course {
+        val climb = race?.climbMeters
+        return profile?.let { Course.of(it.heights, target.meters) }
+            ?: Course.custom(if (climb != null) Course.terrain(climb * 1000.0 / target.meters) else terrain)
+    }
+    // A goal beyond what there is time to gain is worth a warning, not a block.
+    val raceDay = date
+    val best = if (seconds == null || raceDay == null) null else PlanGenerator.bestTime(
+        PlanGenerator.current(reference, seconds, target, weekly.toIntOrNull()),
+        PlanGenerator.weeksUntil(today, raceDay), course(),
+    )
+    val goalTooFast = goalSeconds != null && best != null && goalSeconds < best
     fun goTo(next: Int) {
         step = next
         tried = false
@@ -86,7 +99,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
         } else if (seconds != null && chosenDays.size >= TrainingDays.MIN) {
             val training = TrainingDays(chosenDays, longRun)
             val fitness = Fitness(weekly.toIntOrNull(), longest.toIntOrNull(), goalSeconds, injured)
-            onCreate(PlanGenerator.generate(target, raceDate, reference, seconds, name, today, id, training, fitness))
+            onCreate(PlanGenerator.generate(target, raceDate, reference, seconds, name, today, id, training, fitness, course()))
         }
     }
 
@@ -128,6 +141,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                     // A race picked for one distance does not belong to another.
                     if (it != target && race != null) {
                         race = null
+                        profile = null
                         name = ""
                         date = null
                     }
@@ -138,11 +152,13 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                     RaceDistance.MARATHON -> false
                     else -> null
                 }
-                RaceField(half, name, { name = it }, race, missing = tried && name.isBlank()) {
+                RaceField(half, name, { name = it }, race, missing = tried && name.isBlank(), onProfile = { profile = it }) {
+                    if (it?.slug != race?.slug) profile = null
                     race = it
                     if (it != null) date = it.date
                 }
                 DateButton(date, today) { date = it }
+                if (race == null && !own) TerrainChoice(terrain) { terrain = it }
                 if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
                 if (tried && date == null) Text(stringResource(R.string.date_error), color = Line.Error)
             } else if (step == 1) {
@@ -188,7 +204,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                     shape = RoundedCornerShape(12.dp),
                 )
                 if (goalTooFast) {
-                    Text(stringResource(R.string.goal_too_fast, clock(predicted!!)), color = Line.Error)
+                    Text(stringResource(R.string.goal_too_fast, clock(best!!)), color = Line.Error)
                 }
                 Row(
                     Modifier.fillMaxWidth().toggleable(value = injured, role = Role.Switch) { injured = it },
@@ -316,6 +332,32 @@ fun DistanceChoice(selected: RaceDistance, onSelect: (RaceDistance) -> Unit) {
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** How hilly a race outside the calendar is. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TerrainChoice(selected: Terrain, onSelect: (Terrain) -> Unit) {
+    SectionTitle(stringResource(R.string.terrain))
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        Terrain.entries.forEachIndexed { index, terrain ->
+            SegmentedButton(
+                selected = terrain == selected,
+                onClick = { onSelect(terrain) },
+                shape = SegmentedButtonDefaults.itemShape(index, Terrain.entries.size),
+            ) {
+                Text(
+                    stringResource(
+                        when (terrain) {
+                            Terrain.FLAT -> R.string.terrain_flat
+                            Terrain.MODERATE -> R.string.terrain_moderate
+                            Terrain.HILLY -> R.string.terrain_hilly
+                        },
+                    ),
+                )
             }
         }
     }

@@ -21,7 +21,10 @@ data class CatalogRace(
 )
 
 /** Heights in metres, evenly spaced from start to finish. */
-data class CourseProfile(val heights: List<Float>, val estimated: Boolean)
+data class CourseProfile(
+    val heights: List<Float>,
+    val estimated: Boolean,
+)
 
 /**
  * Race calendar and course profiles from Run My Pace (https://runmypace.com/mcp).

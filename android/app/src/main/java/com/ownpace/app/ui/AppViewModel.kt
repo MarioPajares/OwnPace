@@ -12,10 +12,15 @@ import com.ownpace.app.data.HttpException
 import com.ownpace.app.data.Importer
 import com.ownpace.app.data.PlanData
 import com.ownpace.app.data.RunLog
+import com.ownpace.app.domain.Adjuster
+import com.ownpace.app.domain.Adjustment
 import com.ownpace.app.domain.Plan
+import com.ownpace.app.domain.Result
 import java.io.IOException
 import java.security.GeneralSecurityException
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -87,6 +92,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun importShown() { import = null }
 
+    /** What the last weekly review changed; null when there is nothing to report. */
+    var adjusted by mutableStateOf<Adjustment?>(null)
+        private set
+
+    fun adjustmentShown() { adjusted = null }
+
+    private suspend fun review() {
+        val data = repository.data.first()
+        val results = data.logs.mapNotNull { (id, log) ->
+            val date = data.plan.workouts.firstOrNull { it.id == id }?.date
+                ?: log.startedAt?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate() }
+                ?: return@mapNotNull null
+            id to Result(log.meters, log.seconds, log.effort, date)
+        }.toMap()
+        val review = Adjuster.review(data.plan, results, LocalDate.now()) ?: return
+        repository.savePlan(review.plan)
+        if (review.change != null) {
+            adjusted = review.change
+            updateCoros()
+        }
+    }
+
     /** [asked]: the user requested it, so they are also told when there is nothing or it fails. */
     fun importRuns(asked: Boolean) {
         viewModelScope.launch {
@@ -94,6 +121,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 if (asked) import = ImportState.Loading
                 val result = fetch()
+                // Without knowing what was run, a week cannot be judged.
+                val known = result is ImportState.Done || result is ImportState.Failed && result.reason == SendState.NoKey
+                if (known) review()
                 if (asked || result is ImportState.Done && result.count > 0) import = result
             } finally {
                 importing.unlock()

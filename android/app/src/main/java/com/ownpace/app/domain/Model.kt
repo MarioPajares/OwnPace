@@ -42,8 +42,8 @@ data class Workout(
     val seconds: Int get() = steps.sumOf { it.seconds }
     /** Pace of the first main step; null for hills. */
     val mainPace: Int? get() {
-        // In these long runs the easy opening pace leads, not the fast section.
-        val block = if (kind == Kind.LONG) blocks.firstOrNull()
+        // In runs with a faster finish the easy opening pace leads, not the fast section.
+        val block = if (kind == Kind.LONG || kind == Kind.EASY) blocks.firstOrNull()
         else blocks.firstOrNull { it.section == Section.MAIN }
         return block?.steps?.first()?.takeUnless { it.type.byEffort }?.pace
     }
@@ -53,7 +53,17 @@ data class Workout(
 /** Training paces in seconds per kilometre; [goal] is the race pace. */
 data class Paces(val easy: Int, val threshold: Int, val interval: Int, val goal: Int)
 
-data class Plan(val start: LocalDate, val weeks: Int, val workouts: List<Workout>, val name: String = "", val paces: Paces? = null) {
+data class Plan(
+    val start: LocalDate,
+    val weeks: Int,
+    val workouts: List<Workout>,
+    val name: String = "",
+    val paces: Paces? = null,
+    /** Only generated plans have one, and only those are reviewed every week. */
+    val course: Course? = null,
+    /** Last week whose results have been looked at. */
+    val reviewed: Int = 0,
+) {
     val isEmpty: Boolean get() = workouts.isEmpty()
     val raceDate: LocalDate? get() = workouts.firstOrNull { it.kind == Kind.RACE }?.date
 

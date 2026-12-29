@@ -61,7 +61,7 @@ fun EditWorkoutScreen(plan: Plan, date: LocalDate, onBack: () -> Unit, onSave: (
             val restSeconds = if (repeated && kind != Kind.HILLS) rest.toIntOrNull()?.takeIf { it in 0..900 } else 0
             // Hills are run by effort.
             val target = if (kind == Kind.HILLS) start.pace else parsePace(pace)
-            val finishMeters = if (kind == Kind.LONG) optionalKm(finish)?.takeIf { meters == null || it < meters } else 0
+            val finishMeters = if (kind == Kind.LONG || kind == Kind.EASY) optionalKm(finish)?.takeIf { meters == null || it < meters } else 0
             val warmupMeters = if (repeated) optionalKm(warmup) else 0
             val cooldownMeters = if (repeated) optionalKm(cooldown) else 0
 
@@ -73,7 +73,7 @@ fun EditWorkoutScreen(plan: Plan, date: LocalDate, onBack: () -> Unit, onSave: (
                 NumberField(distance, { distance = it }, R.string.distance_label, tried && meters == null)
             }
             if (kind != Kind.HILLS) PaceField(pace, { pace = it }, R.string.target_pace, tried)
-            if (kind == Kind.LONG) NumberField(finish, { finish = it }, R.string.finish_label, tried && finishMeters == null)
+            if (kind == Kind.LONG || kind == Kind.EASY) NumberField(finish, { finish = it }, R.string.finish_label, tried && finishMeters == null)
             if (repeated) {
                 NumberField(warmup, { warmup = it }, R.string.warmup_label, tried && warmupMeters == null)
                 NumberField(cooldown, { cooldown = it }, R.string.cooldown_label, tried && cooldownMeters == null)
