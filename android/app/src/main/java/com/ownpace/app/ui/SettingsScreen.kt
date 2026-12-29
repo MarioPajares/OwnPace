@@ -17,8 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ownpace.app.R
 import com.ownpace.app.domain.Kind
 
@@ -35,12 +33,11 @@ fun SettingsScreen(
     onCancelPlan: () -> Unit,
     onSend: () -> Unit,
     onImport: () -> Unit,
-    viewModel: CorosViewModel = viewModel(),
+    hasKey: Boolean,
 ) {
     val (data, today) = state
     val plan = data.plan
     val race = plan.workouts.lastOrNull { it.kind == Kind.RACE }
-    val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
     var confirming by remember { mutableStateOf(false) }
 
     if (confirming) {
@@ -88,11 +85,7 @@ fun SettingsScreen(
         Heading(stringResource(R.string.settings_watch), top = SECTION_GAP)
         LinkRow(
             stringResource(R.string.send_coros), onSend,
-            detail = if (hasKey) {
-                stringResource(R.string.pending_count, workoutsToSend(data, today).size)
-            } else {
-                stringResource(R.string.not_connected)
-            },
+            detail = if (hasKey) null else stringResource(R.string.not_connected),
             height = ROW,
         )
         LinkRow(stringResource(R.string.import_runs), onImport, height = ROW)

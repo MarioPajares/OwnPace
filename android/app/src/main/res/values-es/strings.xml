@@ -224,19 +224,11 @@
     <string name="cancel_plan_confirm">Se quitarán los entrenos pendientes, también de Intervals.icu. Lo que ya has corrido se conserva.</string>
     <string name="keep_plan">Mantener plan</string>
     <string name="settings_watch">Reloj</string>
-    <string name="pending_count">%1$d pendientes</string>
     <string name="not_connected">Sin conectar</string>
 
     <!-- Watch: send to COROS -->
     <string name="send_coros">Enviar a COROS</string>
-    <string name="coros_help">Los entrenos pendientes del plan se suben a Intervals.icu, que va pasando a COROS los de los próximos días.\n\nAntes, en Intervals.icu:\n1. En Ajustes, conecta COROS y marca "Upload planned workouts".\n2. Indica tu ritmo umbral de carrera.\n3. En Ajustes, Developer Settings, copia tu API key.</string>
     <string name="key_label">API key de Intervals.icu</string>
-    <string name="key_saved">API key guardada (escribe para cambiarla)</string>
-    <string name="forget_key">Olvidar la clave</string>
-    <string name="to_send">Se enviarán %1$d entrenos</string>
-    <string name="send">Enviar</string>
-    <string name="sending">Enviando…</string>
-    <string name="sent">Enviados a Intervals.icu: %1$d. COROS puede tardar unos minutos.</string>
     <string name="coros_updating">Actualizando COROS…</string>
     <string name="coros_updated">Cambios enviados a COROS. Pueden tardar unos minutos.</string>
     <string name="coros_not_connected">COROS no se ha actualizado: guarda tu clave en «Enviar a COROS».</string>
@@ -274,11 +266,9 @@
     <string name="appearance_auto">Automática</string>
     <string name="appearance_light">Clara</string>
     <string name="appearance_dark">Oscura</string>
-    <string name="in_intervals">En Intervals.icu</string>
     <string name="coros_step_1">En Ajustes, conecta COROS y marca «Upload planned workouts»</string>
     <string name="coros_step_2">Pon tu ritmo umbral de carrera</string>
     <string name="coros_step_3">En Developer Settings, copia tu API key</string>
-    <string name="to_send_title">Se enviarán</string>
     <string name="unit_hours">horas</string>
     <string name="unit_minutes">minutos</string>
     <string name="unit_seconds">segundos</string>
@@ -293,10 +283,10 @@
         <item quantity="one">plan de %1$d semana</item>
         <item quantity="other">plan de %1$d semanas</item>
     </plurals>
-    <plurals name="workout_count">
-        <item quantity="one">%1$d entreno</item>
-        <item quantity="other">%1$d entrenos</item>
-    </plurals>
     <string name="language">Idioma</string>
     <string name="language_auto">Automático</string>
+    <string name="key_needed_title">Falta tu clave de Intervals.icu</string>
+    <string name="key_rejected_title">Revisa tu clave</string>
+    <string name="key_needed">Para enviar los entrenos a COROS, añade tu API key de Intervals.icu.</string>
+    <string name="save_and_send">Guardar y enviar</string>
 </resources>

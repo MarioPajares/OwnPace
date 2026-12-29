@@ -62,6 +62,10 @@ fun App(viewModel: AppViewModel = viewModel()) {
         viewModel.syncShown()
     }
 
+    viewModel.keyNeeded?.let {
+        KeyDialog(rejected = it == SendState.BadKey, onDismiss = viewModel::keyAsked, onSave = viewModel::sendToWatch)
+    }
+
     val import = viewModel.import
     val importMessage = when (import) {
         null -> null
@@ -163,11 +167,11 @@ fun App(viewModel: AppViewModel = viewModel()) {
                         onNewPlan = { nav.navigate("new") },
                         onModifyPlan = { nav.navigate("modify") },
                         onCancelPlan = viewModel::cancelPlan,
-                        onSend = { nav.navigate("coros") },
+                        onSend = { viewModel.sendToWatch() },
+                        hasKey = viewModel.hasKey.collectAsStateWithLifecycle().value,
                         onImport = { viewModel.importRuns(asked = true) },
                     )
                 }
-                composable("coros") { CorosScreen(ui, onBack = { nav.popBackStack() }) }
                 composable("progress") {
                     ProgressScreen(ui, open, onActivity = { nav.navigate("activity/$it") })
                 }
