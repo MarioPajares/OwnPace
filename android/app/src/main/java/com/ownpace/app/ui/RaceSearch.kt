@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
@@ -108,13 +109,19 @@ fun RaceField(
                 null // The chart is extra: without it the race is still chosen.
             }
         }
-        val climb = picked.climbMeters?.let { " · " + stringResource(R.string.climb, it) }.orEmpty()
-        val uri = LocalUriHandler.current
-        Column(Modifier.fillMaxWidth().background(Line.Raised, FieldShape).padding(start = 16.dp, top = 14.dp, end = 16.dp)) {
-            Muted("${picked.city}$climb")
-            profile?.let { ProfileChart(it) }
-            TextButton(onClick = { uri.openUri(picked.url) }, contentPadding = PaddingValues(0.dp)) {
-                Text(stringResource(R.string.race_source), style = MaterialTheme.typography.labelMedium)
+        // Without any data about the course there is nothing for the card to show.
+        if (picked.climbMeters != null || profile != null) {
+            val climb = picked.climbMeters?.let { " · " + stringResource(R.string.climb, it) }.orEmpty()
+            val uri = LocalUriHandler.current
+            Column(Modifier.fillMaxWidth().background(Line.Raised, FieldShape).padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
+                // The link shares the line with the city, so the card leaves room for the fields below.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Muted("${picked.city}$climb", Modifier.weight(1f))
+                    TextButton(onClick = { uri.openUri(picked.url) }, contentPadding = PaddingValues(0.dp)) {
+                        Text(stringResource(R.string.race_source), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                profile?.let { ProfileChart(it) }
             }
         }
     }
@@ -131,7 +138,8 @@ private fun RaceRow(race: CatalogRace, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(race.name, style = MaterialTheme.typography.titleMedium)
-        Muted("${race.city} · ${race.date.dayMonth()} ${race.date.year}$climb")
+        val date = race.date?.let { "${it.dayMonth()} ${it.year}" } ?: stringResource(R.string.date_unconfirmed)
+        Muted("${race.city} · $date$climb")
     }
 }
 
@@ -142,7 +150,7 @@ private fun ProfileChart(profile: CourseProfile) {
     val range = stringResource(R.string.heights_range, low.roundToInt(), high.roundToInt())
     // A flat course must look flat, so the chart never spans less than 100 m.
     val span = maxOf(high - low, 100f)
-    Canvas(Modifier.fillMaxWidth().height(96.dp).semantics { contentDescription = range }) {
+    Canvas(Modifier.fillMaxWidth().height(72.dp).semantics { contentDescription = range }) {
         val step = size.width / (profile.heights.size - 1)
         val line = Path()
         profile.heights.forEachIndexed { index, height ->

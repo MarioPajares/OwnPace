@@ -77,12 +77,18 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     var step by rememberSaveable { mutableIntStateOf(0) }
     var race by remember { mutableStateOf<CatalogRace?>(null) }
     var profile by remember { mutableStateOf<CourseProfile?>(null) }
-    var terrain by rememberSaveable { mutableStateOf(Terrain.FLAT) }
-    // From the calendar's profile when there is one; otherwise from what the runner picks.
+    var terrain by rememberSaveable { mutableStateOf<Terrain?>(null) }
+    // From the calendar when it has the race; otherwise from what the runner picks.
+    // The calendar's total climb decides the level, so it matches the figure on the race card.
+    val climbPerKm = race?.climbMeters?.let { it * 1000.0 / target.meters }
+    fun level(): Terrain? = climbPerKm?.let(Course::terrain)
+        ?: profile?.let { Course.of(it.heights, target.meters).terrain }
+        ?: terrain
     fun course(): Course {
-        val climb = race?.climbMeters
-        return profile?.let { Course.of(it.heights, target.meters) }
-            ?: Course.custom(if (climb != null) Course.terrain(climb * 1000.0 / target.meters) else terrain)
+        val measured = profile?.let { Course.of(it.heights, target.meters) }
+        val level = level() ?: Terrain.FLAT
+        return measured?.copy(terrain = level, climbPerKm = climbPerKm?.roundToInt() ?: measured.climbPerKm)
+            ?: Course.custom(level)
     }
     // A goal well beyond what the recent result predicts is worth a warning, not a block.
     val predicted = seconds?.let {
@@ -109,7 +115,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     }
 
     val complete = when (step) {
-        0 -> name.isNotBlank() && date != null && !startsLate && !tooSoon
+        0 -> name.isNotBlank() && date != null && !startsLate && !tooSoon && (own || level() != null)
         1 -> if (own) paces != null else seconds != null && !tooSoon
         2 -> !goalWrong
         else -> chosenDays.size >= TrainingDays.MIN
@@ -156,7 +162,11 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                 RaceField(half, name, { name = it }, race, onProfile = { profile = it }) {
                     if (it?.slug != race?.slug) profile = null
                     race = it
+                    // Without a confirmed date the runner picks it; an earlier race's date must not stay.
                     if (it != null) date = it.date
+                }
+                if (!own) {
+                    TerrainChoice(level(), enabled = climbPerKm == null && profile == null) { terrain = it }
                 }
                 Column(Modifier.fillMaxWidth().clip(FieldShape).background(Line.Raised)) {
                     DateRow(R.string.race_day, date, after = today) { date = it }
@@ -165,7 +175,6 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                 }
                 if (startsLate) Text(stringResource(R.string.start_after_race), color = Line.Error)
                 if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
-                if (race == null && !own) TerrainChoice(terrain) { terrain = it }
                 if (replaces) Muted(stringResource(R.string.replaces_plan))
             } else if (step == 1) {
                 if (own) {
@@ -345,9 +354,9 @@ fun DistanceChoice(selected: RaceDistance, onSelect: (RaceDistance) -> Unit) {
     SegmentBar(RaceDistance.entries, selected, { "${it.meters / 1000}K" }, { names.getValue(it) }, onSelect)
 }
 
-/** How hilly a race outside the calendar is. */
+/** How hilly the race is: shown when the calendar knows it, chosen by the runner when not. */
 @Composable
-private fun TerrainChoice(selected: Terrain, onSelect: (Terrain) -> Unit) {
+private fun TerrainChoice(selected: Terrain?, enabled: Boolean, onSelect: (Terrain) -> Unit) {
     val names = Terrain.entries.associateWith {
         stringResource(
             when (it) {
@@ -359,13 +368,20 @@ private fun TerrainChoice(selected: Terrain, onSelect: (Terrain) -> Unit) {
     }
     Column {
         SectionTitle(stringResource(R.string.terrain))
-        SegmentBar(Terrain.entries, selected, { names.getValue(it) }, { names.getValue(it) }, onSelect)
+        SegmentBar(Terrain.entries, selected, { names.getValue(it) }, { names.getValue(it) }, onSelect, enabled)
     }
 }
 
 /** One choice out of a few, side by side. */
 @Composable
-private fun <T> SegmentBar(options: List<T>, selected: T, label: (T) -> String, spoken: (T) -> String, onSelect: (T) -> Unit) {
+private fun <T> SegmentBar(
+    options: List<T>,
+    selected: T?,
+    label: (T) -> String,
+    spoken: (T) -> String,
+    onSelect: (T) -> Unit,
+    enabled: Boolean = true,
+) {
     Row(Modifier.fillMaxWidth().background(Line.Raised, FieldShape).padding(4.dp).selectableGroup()) {
         options.forEach {
             val chosen = it == selected
@@ -375,7 +391,7 @@ private fun <T> SegmentBar(options: List<T>, selected: T, label: (T) -> String, 
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (chosen) Line.Now else Color.Transparent)
-                    .selectable(selected = chosen, role = Role.RadioButton) { onSelect(it) },
+                    .selectable(selected = chosen, enabled = enabled, role = Role.RadioButton) { onSelect(it) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

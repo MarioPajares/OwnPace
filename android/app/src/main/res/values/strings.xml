@@ -210,4 +210,5 @@
     <string name="start_after_race">Training has to start before the race</string>
     <string name="target_race">Your race</string>
     <string name="choose_date">Choose date</string>
+    <string name="date_unconfirmed">Date to be confirmed</string>
 </resources>

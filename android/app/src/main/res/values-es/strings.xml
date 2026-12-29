@@ -219,4 +219,5 @@
     <string name="start_after_race">El entrenamiento tiene que empezar antes de la carrera</string>
     <string name="target_race">Tu carrera</string>
     <string name="choose_date">Elegir fecha</string>
+    <string name="date_unconfirmed">Fecha por confirmar</string>
 </resources>
