@@ -106,6 +106,24 @@ class PlanGeneratorTest {
         assertEquals(fit(Fitness()).paces!!.easy, plan.paces!!.easy)
     }
 
+    @Test fun `nothing is planned before the chosen start`() {
+        val thursday = today.plusWeeks(1).plusDays(3)
+        val plan = PlanGenerator.generate(
+            RaceDistance.HALF, today.plusWeeks(12).plusDays(5), RaceDistance.TEN_K, 2880, "", thursday, 1,
+        )
+        assertEquals(today.plusWeeks(1), plan.start)
+        assertTrue(plan.workouts.all { it.date >= thursday })
+        assertEquals(DayOfWeek.THURSDAY, plan.workouts.first().date.dayOfWeek)
+    }
+
+    @Test fun `it is possible to run every day`() {
+        val training = TrainingDays(DayOfWeek.entries.toSet(), DayOfWeek.SUNDAY)
+        val plan = PlanGenerator.generate(
+            RaceDistance.TEN_K, today.plusWeeks(10).plusDays(6), RaceDistance.TEN_K, 2880, "", today, 1, training,
+        )
+        assertEquals(7, plan.inWeek(1).size)
+    }
+
     @Test fun `results must be humanly possible`() {
         assertTrue(PlanGenerator.isPlausible(RaceDistance.FIVE_K, 1500))
         assertFalse(PlanGenerator.isPlausible(RaceDistance.MARATHON, 1500))

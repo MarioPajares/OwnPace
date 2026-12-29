@@ -17,7 +17,8 @@ class RaceCatalogTest {
             {"title":"No date","sub":["Town"],"slug":"no-date","url":"https://runmypace.com/race/no-date"},
             {"title":"Elsewhere","sub":["Town",{"d":"2027-05-01"}],"slug":"x","url":"https://example.com/x"}]}"""
         val races = RaceCatalog.parseRaces(response(list))
-        assertEquals(listOf("city-half", "no-climb"), races.map { it.slug })
+        assertEquals(listOf("city-half", "no-climb", "no-date"), races.map { it.slug })
+        assertNull(races[2].date)
         assertEquals(LocalDate.of(2027, 4, 4), races[0].date)
         assertEquals(176, races[0].climbMeters)
         assertNull(races[1].climbMeters)
