@@ -297,4 +297,6 @@
         <item quantity="one">%1$d workout</item>
         <item quantity="other">%1$d workouts</item>
     </plurals>
+    <string name="language">Language</string>
+    <string name="language_auto">Automatic</string>
 </resources>

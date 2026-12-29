@@ -1,5 +1,6 @@
 package com.ownpace.app
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,10 +14,13 @@ import com.ownpace.app.ui.AppTheme
 import com.ownpace.app.ui.Appearance
 import com.ownpace.app.ui.AppearanceStore
 import com.ownpace.app.ui.DarkPalette
+import com.ownpace.app.ui.LanguageStore
 import com.ownpace.app.ui.LightPalette
 import com.ownpace.app.ui.Line
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(LanguageStore.localized(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppearanceStore.load(this)

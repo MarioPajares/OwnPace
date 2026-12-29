@@ -297,4 +297,6 @@
         <item quantity="one">%1$d entreno</item>
         <item quantity="other">%1$d entrenos</item>
     </plurals>
+    <string name="language">Idioma</string>
+    <string name="language_auto">Automático</string>
 </resources>

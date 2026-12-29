@@ -125,7 +125,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 sync = SendState.Sending
                 val data = repository.data.first()
                 val day = today.value
-                val events = plannedEvents(workoutsToSend(data, day), getApplication<Application>().resources)
+                val events = plannedEvents(workoutsToSend(data, day), LanguageStore.localized(getApplication<Application>()).resources)
                 upload(key, events, syncWindow(day), data.logs.keys)
             }
         } catch (e: IOException) {

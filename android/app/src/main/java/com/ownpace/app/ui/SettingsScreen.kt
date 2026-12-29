@@ -1,5 +1,6 @@
 package com.ownpace.app.ui
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -20,6 +21,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ownpace.app.R
 import com.ownpace.app.domain.Kind
+
+private val SECTION_GAP = 14.dp
+private val ROW = 48.dp
 
 /** The plan and the watch, each in its own group. */
 @Composable
@@ -57,7 +61,7 @@ fun SettingsScreen(
 
     Screen(actions = {
         if (!plan.isEmpty) {
-            TextButton(onClick = { confirming = true }, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            TextButton(onClick = { confirming = true }, Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.cancel_plan), color = Line.Error)
             }
         }
@@ -66,7 +70,7 @@ fun SettingsScreen(
         Title(stringResource(R.string.settings))
 
         Heading(stringResource(R.string.settings_plan), top = 4.dp)
-        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             if (plan.isEmpty) {
                 Muted(stringResource(R.string.no_active_plan))
             } else {
@@ -78,10 +82,10 @@ fun SettingsScreen(
         }
         Rule()
         // Only a plan with a race still ahead can be changed.
-        if (race != null && race.date > today) LinkRow(stringResource(R.string.modify_plan), onModifyPlan)
-        LinkRow(stringResource(R.string.new_plan), onNewPlan)
+        if (race != null && race.date > today) LinkRow(stringResource(R.string.modify_plan), onModifyPlan, height = ROW)
+        LinkRow(stringResource(R.string.new_plan), onNewPlan, height = ROW)
 
-        Heading(stringResource(R.string.settings_watch))
+        Heading(stringResource(R.string.settings_watch), top = SECTION_GAP)
         LinkRow(
             stringResource(R.string.send_coros), onSend,
             detail = if (hasKey) {
@@ -89,11 +93,25 @@ fun SettingsScreen(
             } else {
                 stringResource(R.string.not_connected)
             },
+            height = ROW,
         )
-        LinkRow(stringResource(R.string.import_runs), onImport)
+        LinkRow(stringResource(R.string.import_runs), onImport, height = ROW)
 
-        Heading(stringResource(R.string.appearance))
-        Box(Modifier.padding(top = 12.dp)) {
+        Heading(stringResource(R.string.language), top = SECTION_GAP)
+        Box(Modifier.padding(top = 8.dp)) {
+            val auto = stringResource(R.string.language_auto)
+            // Each language is named in itself, so it can be found from the other one.
+            val names = mapOf(AppLanguage.AUTO to auto, AppLanguage.SPANISH to "Español", AppLanguage.ENGLISH to "English")
+            Choice(AppLanguage.entries, LanguageStore.chosen, { names.getValue(it) }, { names.getValue(it) }, {
+                if (it != LanguageStore.chosen) {
+                    LanguageStore.choose(context, it)
+                    (context as? Activity)?.recreate()
+                }
+            })
+        }
+
+        Heading(stringResource(R.string.appearance), top = SECTION_GAP)
+        Box(Modifier.padding(top = 8.dp)) {
             val names = Appearance.entries.associateWith {
                 stringResource(
                     when (it) {
