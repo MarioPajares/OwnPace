@@ -53,7 +53,7 @@ class CourseTest {
 
     @Test fun `a plan stored without altitude is still read`() {
         val plan = plan(Course.custom(Terrain.MODERATE))
-        val old = PlanText.encode(plan).replace("|1.02|1.0|0", "|1.02")
+        val old = PlanText.encode(plan).replace("|1.02|1.0", "|1.02")
         assertEquals(plan, PlanText.decode(old))
     }
 }

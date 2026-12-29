@@ -59,10 +59,8 @@ data class Plan(
     val workouts: List<Workout>,
     val name: String = "",
     val paces: Paces? = null,
-    /** Only generated plans have one, and only those are reviewed every week. */
+    /** The race course; own plans have none. */
     val course: Course? = null,
-    /** Last week whose results have been looked at. */
-    val reviewed: Int = 0,
 ) {
     val isEmpty: Boolean get() = workouts.isEmpty()
     val raceDate: LocalDate? get() = workouts.firstOrNull { it.kind == Kind.RACE }?.date

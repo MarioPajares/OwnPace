@@ -19,7 +19,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ownpace.app.R
 import com.ownpace.app.data.RunLog
-import com.ownpace.app.domain.Adjustment
 import java.time.LocalDate
 
 private data class Tab(val route: String, val label: Int, val icon: Int)

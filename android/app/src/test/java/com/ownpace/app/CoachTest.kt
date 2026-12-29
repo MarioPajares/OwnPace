@@ -4,7 +4,6 @@ import com.ownpace.app.domain.*
 import java.time.DayOfWeek
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -71,50 +70,7 @@ class CoachTest {
     }
 
     @Test fun `the plan keeps its course when stored`() {
-        val plan = plan(course = Course.custom(Terrain.HILLY)).copy(reviewed = 3)
+        val plan = plan(course = Course.custom(Terrain.HILLY))
         assertEquals(plan, PlanText.decode(PlanText.encode(plan)))
-    }
-
-    // Weekly review
-
-    private val plan = plan()
-    private val secondWeek = plan.start.plusWeeks(1)
-
-    private fun ran(week: Int, effort: Int = 1) =
-        plan.inWeek(week).associate { it.id to Result(it.meters, it.seconds, effort, it.date) }
-
-    @Test fun `nothing is reviewed before a week has ended or twice`() {
-        assertNull(Adjuster.review(plan, emptyMap(), plan.start))
-        val first = Adjuster.review(plan, ran(1), secondWeek)!!
-        assertNull(first.change)
-        assertNull(Adjuster.review(first.plan, ran(1), secondWeek))
-    }
-
-    @Test fun `own plans are never reviewed`() {
-        assertNull(Adjuster.review(plan.copy(course = null), emptyMap(), secondWeek))
-    }
-
-    @Test fun `a week mostly missed is repeated`() {
-        val review = Adjuster.review(plan, emptyMap(), secondWeek)!!
-        assertEquals(Adjustment.REPEATED, review.change)
-        assertEquals(plan.inWeek(1).map { it.blocks }, review.plan.inWeek(2).map { it.blocks })
-    }
-
-    @Test fun `two weeks without running ease the plan`() {
-        val review = Adjuster.review(plan, emptyMap(), plan.start.plusWeeks(2))!!
-        assertEquals(Adjustment.INACTIVE, review.change)
-        assertTrue(review.plan.inWeek(3).sumOf { it.meters } < plan.inWeek(3).sumOf { it.meters })
-    }
-
-    @Test fun `hard sessions slow the paces and easy ones quicken them`() {
-        val weeks = ran(1, 2) + ran(2, 2)
-        val slower = Adjuster.review(plan, weeks, plan.start.plusWeeks(2))!!
-        assertEquals(Adjustment.SLOWER, slower.change)
-        assertTrue(slower.plan.paces!!.easy > plan.paces!!.easy)
-
-        val easy = ran(1, 0) + ran(2, 0) + ran(3, 0)
-        val faster = Adjuster.review(plan, easy, plan.start.plusWeeks(3))!!
-        assertEquals(Adjustment.FASTER, faster.change)
-        assertTrue(faster.plan.paces!!.easy < plan.paces!!.easy)
     }
 }

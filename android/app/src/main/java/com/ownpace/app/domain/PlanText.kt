@@ -10,7 +10,7 @@ object PlanText {
     fun encode(plan: Plan): String = buildString {
         val paces = plan.paces?.run { "|$easy|$threshold|$interval|$goal" }.orEmpty()
         appendLine("P|${plan.start}|${plan.weeks}|${clean(plan.name)}$paces")
-        plan.course?.run { appendLine("C|$terrain|$climbPerKm|$hill|$altitude|${plan.reviewed}") }
+        plan.course?.run { appendLine("C|$terrain|$climbPerKm|$hill|$altitude") }
         plan.workouts.forEach { w ->
             appendLine("W|${w.id}|${w.date}|${w.week}|${w.kind}")
             w.blocks.forEach { b ->
@@ -41,7 +41,7 @@ object PlanText {
         val paces = if (head.size < 8) null else Paces(head[4].toInt(), head[5].toInt(), head[6].toInt(), head[7].toInt())
         val c = rows.firstOrNull { it[0] == "C" }
         val course = c?.let { Course(Terrain.valueOf(it[1]), it[2].toInt(), it[3].toDouble(), it.getOrNull(4)?.toDouble() ?: 1.0) }
-        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3], paces, course, c?.getOrNull(5)?.toInt() ?: 0)
+        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3], paces, course)
     }
 
     private fun clean(name: String) = name.replace('|', ' ').replace('\n', ' ').trim()
