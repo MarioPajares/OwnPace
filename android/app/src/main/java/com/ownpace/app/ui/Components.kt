@@ -228,10 +228,10 @@ fun SwitchRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
 
 /** A row that opens something, with an optional detail before the arrow. */
 @Composable
-fun LinkRow(label: String, onClick: () -> Unit, detail: String? = null, color: Color = Line.Text) {
+fun LinkRow(label: String, onClick: () -> Unit, detail: String? = null, color: Color = Line.Text, height: Dp = 56.dp) {
     Column {
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(vertical = 8.dp),
+            Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = height).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
