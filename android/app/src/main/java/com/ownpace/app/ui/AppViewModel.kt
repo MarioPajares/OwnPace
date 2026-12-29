@@ -13,7 +13,6 @@ import com.ownpace.app.data.Importer
 import com.ownpace.app.data.PlanData
 import com.ownpace.app.data.RunLog
 import com.ownpace.app.domain.Adjuster
-import com.ownpace.app.domain.Adjustment
 import com.ownpace.app.domain.Plan
 import com.ownpace.app.domain.Result
 import java.io.IOException
@@ -92,12 +91,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun importShown() { import = null }
 
-    /** What the last weekly review changed; null when there is nothing to report. */
-    var adjusted by mutableStateOf<Adjustment?>(null)
-        private set
-
-    fun adjustmentShown() { adjusted = null }
-
     private suspend fun review() {
         val data = repository.data.first()
         val results = data.logs.mapNotNull { (id, log) ->
@@ -108,10 +101,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }.toMap()
         val review = Adjuster.review(data.plan, results, LocalDate.now()) ?: return
         repository.savePlan(review.plan)
-        if (review.change != null) {
-            adjusted = review.change
-            updateCoros()
-        }
+        if (review.change != null) updateCoros()
     }
 
     /** [asked]: the user requested it, so they are also told when there is nothing or it fails. */

@@ -27,6 +27,25 @@ data class TrainingDays(val days: Set<DayOfWeek>, val longRun: DayOfWeek) {
     companion object {
         const val MIN = 2
         const val MAX = 7
+        /**
+         * [count] of the [available] days, the long run one of them, as evenly spaced
+         * around the week as they allow.
+         */
+        fun spread(available: Set<DayOfWeek>, longRun: DayOfWeek, count: Int): TrainingDays {
+            fun choose(from: List<DayOfWeek>, n: Int): List<List<DayOfWeek>> = when {
+                n == 0 -> listOf(emptyList())
+                from.size < n -> emptyList()
+                else -> choose(from.drop(1), n - 1).map { listOf(from.first()) + it } + choose(from.drop(1), n)
+            }
+            // The squares of the gaps between runs add up to least when the gaps are alike.
+            fun unevenness(days: List<DayOfWeek>): Int {
+                val values = days.map { it.value }.sorted()
+                return (values + (values.first() + 7)).zipWithNext { a, b -> (b - a) * (b - a) }.sum()
+            }
+            val others = choose((available - longRun).sorted(), count - 1).map { it + longRun }
+            return TrainingDays(others.minBy(::unevenness).toSet(), longRun)
+        }
+
         val DEFAULT = TrainingDays(
             setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.SATURDAY),
             DayOfWeek.SATURDAY,

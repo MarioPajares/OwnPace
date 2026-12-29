@@ -59,23 +59,6 @@ fun App(viewModel: AppViewModel = viewModel()) {
         viewModel.syncShown()
     }
 
-    val adjusted = viewModel.adjusted
-    val adjustedMessage = adjusted?.let {
-        stringResource(
-            when (it) {
-                Adjustment.INACTIVE -> R.string.adjusted_inactive
-                Adjustment.REPEATED -> R.string.adjusted_repeated
-                Adjustment.SLOWER -> R.string.adjusted_slower
-                Adjustment.FASTER -> R.string.adjusted_faster
-            },
-        )
-    }
-    LaunchedEffect(adjusted) {
-        if (adjustedMessage == null) return@LaunchedEffect
-        snackbar.showSnackbar(adjustedMessage, duration = SnackbarDuration.Long)
-        viewModel.adjustmentShown()
-    }
-
     val import = viewModel.import
     val importMessage = when (import) {
         null -> null
