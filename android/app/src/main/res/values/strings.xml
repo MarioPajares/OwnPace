@@ -201,7 +201,7 @@
     <!-- Step 3: training -->
     <string name="your_training">Your training</string>
     <string name="weekly_km">Kilometres per week (optional)</string>
-    <string name="longest_km">Longest recent run in km (optional)</string>
+    <string name="longest_km">Longest run, km (optional)</string>
     <string name="has_goal">I have a goal time</string>
     <string name="goal_too_fast">Very ambitious goal: %1$s is more realistic</string>
     <string name="can_aim_for">You can aim higher: %1$s with this plan</string>
@@ -262,4 +262,39 @@
     <string name="cue_uphill">Uphill</string>
     <string name="cue_downhill">Downhill</string>
     <string name="cue_race">Race</string>
+
+    <!-- Redesign -->
+    <string name="see_first">See the first workout</string>
+    <string name="week_number">Week %1$d</string>
+    <string name="distance">Distance</string>
+    <string name="pace">Pace</string>
+    <string name="duration_approx">Approx. time</string>
+    <string name="copy_description">Copy description</string>
+    <string name="appearance">Appearance</string>
+    <string name="appearance_auto">Automatic</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="in_intervals">In Intervals.icu</string>
+    <string name="coros_step_1">In Settings, connect COROS and tick “Upload planned workouts”</string>
+    <string name="coros_step_2">Set your threshold running pace</string>
+    <string name="coros_step_3">In Developer Settings, copy your API key</string>
+    <string name="to_send_title">To be sent</string>
+    <string name="unit_hours">hours</string>
+    <string name="unit_minutes">minutes</string>
+    <string name="unit_seconds">seconds</string>
+    <string name="pace_at">Your %1$s pace</string>
+    <string name="step_short">%1$d of %2$d</string>
+    <string name="check_value">Check this value</string>
+    <plurals name="days_to_race">
+        <item quantity="one">day to race day</item>
+        <item quantity="other">days to race day</item>
+    </plurals>
+    <plurals name="plan_weeks">
+        <item quantity="one">%1$d-week plan</item>
+        <item quantity="other">%1$d-week plan</item>
+    </plurals>
+    <plurals name="workout_count">
+        <item quantity="one">%1$d workout</item>
+        <item quantity="other">%1$d workouts</item>
+    </plurals>
 </resources>

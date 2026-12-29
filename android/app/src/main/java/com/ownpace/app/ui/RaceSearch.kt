@@ -73,17 +73,13 @@ fun RaceField(
         }
     }
 
-    TextField(
+    LineField(
         name,
         {
             onName(it.take(MAX_NAME))
             if (picked != null) onPick(null)
         },
-        Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.race_name)) },
-        singleLine = true,
-        shape = FieldShape,
-        colors = fieldColors(),
+        stringResource(R.string.race_name),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
     )
@@ -115,7 +111,7 @@ fun RaceField(
         if (picked.climbMeters != null || profile != null) {
             val climb = picked.climbMeters?.let { " · " + stringResource(R.string.climb, it) }.orEmpty()
             val uri = LocalUriHandler.current
-            Column(Modifier.fillMaxWidth().background(Line.Raised, FieldShape).padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
+            Column(Modifier.fillMaxWidth()) {
                 // The link shares the line with the city, so the card leaves room for the fields below.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Muted("${picked.city}$climb", Modifier.weight(1f))
@@ -132,16 +128,13 @@ fun RaceField(
 @Composable
 private fun RaceRow(race: CatalogRace, onClick: () -> Unit) {
     val climb = race.climbMeters?.let { " · " + stringResource(R.string.climb, it) }.orEmpty()
-    Column(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Line.Raised)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        Text(race.name, style = MaterialTheme.typography.titleMedium)
-        val date = race.date?.let { "${it.dayMonth()} ${it.year}" } ?: stringResource(R.string.date_unconfirmed)
-        Muted("${race.city} · $date$climb")
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Column(Modifier.padding(vertical = 10.dp)) {
+            Text(race.name, style = MaterialTheme.typography.titleMedium)
+            val date = race.date?.let { "${it.dayMonth()} ${it.year}" } ?: stringResource(R.string.date_unconfirmed)
+            Muted("${race.city} · $date$climb")
+        }
+        Rule()
     }
 }
 

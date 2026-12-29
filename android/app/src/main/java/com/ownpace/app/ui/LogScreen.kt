@@ -38,13 +38,16 @@ fun LogScreen(workout: Workout, existing: RunLog?, onBack: () -> Unit, onSave: (
             }
         }
     }) {
-        BackRow(title(workout), onBack)
-        Text(stringResource(R.string.how_was_it), style = MaterialTheme.typography.headlineLarge)
+        BackRow(onBack)
+        Title(stringResource(R.string.how_was_it), "${title(workout)} · ${workout.date.long()}")
 
-        Field(distance, { distance = it }, R.string.distance_label, KeyboardType.Decimal,
-            if (tried && meters == null) R.string.distance_error else null)
+        LineField(
+            distance, { distance = it }, stringResource(R.string.distance_label),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            error = if (tried && meters == null) stringResource(R.string.distance_error) else null,
+        )
         SectionTitle(stringResource(R.string.time_label))
-        TimeWheel(time) { time = it }
+        TimeWheel(time, compact = true) { time = it }
         if (tried && seconds == null) Text(stringResource(R.string.time_error), color = Line.Error)
 
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -54,24 +57,13 @@ fun LogScreen(workout: Workout, existing: RunLog?, onBack: () -> Unit, onSave: (
                 style = MaterialTheme.typography.titleLarge,
             )
         }
-        HorizontalDivider(color = Line.Divider)
+        Rule()
 
         SectionTitle(stringResource(R.string.effort))
         val options = stringArrayResource(R.array.efforts)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, label ->
-                SegmentedButton(
-                    selected = effort == index,
-                    onClick = { effort = index },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    icon = {},
-                ) { Text((if (effort == index) "✓ " else "") + label, style = MaterialTheme.typography.labelMedium) }
-            }
-        }
+        Choice(options.indices.toList(), effort, { options[it] }, { options[it] }, { effort = it })
 
-        SectionTitle(stringResource(R.string.note_label))
-        OutlinedTextField(note, { note = it.take(500) }, Modifier.fillMaxWidth(), minLines = 3, shape = RoundedCornerShape(12.dp))
+        LineField(note, { note = it.take(500) }, stringResource(R.string.note_label), minLines = 2)
 
         if (existing != null) {
             TextButton(onClick = { deleting = true }, colors = ButtonDefaults.textButtonColors(contentColor = Line.Error)) {
@@ -93,17 +85,3 @@ fun LogScreen(workout: Workout, existing: RunLog?, onBack: () -> Unit, onSave: (
     }
 }
 
-@Composable
-private fun Field(value: String, onChange: (String) -> Unit, label: Int, keyboard: KeyboardType, error: Int?) {
-    OutlinedTextField(
-        value, onChange,
-        Modifier.fillMaxWidth().padding(top = 8.dp),
-        label = { Text(stringResource(label)) },
-        textStyle = MaterialTheme.typography.headlineSmall,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        singleLine = true,
-        isError = error != null,
-        supportingText = error?.let { { Text(stringResource(it)) } },
-        shape = RoundedCornerShape(12.dp),
-    )
-}

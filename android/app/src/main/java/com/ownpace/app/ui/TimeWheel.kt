@@ -1,5 +1,9 @@
 package com.ownpace.app.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.res.stringResource
+import com.ownpace.app.R
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,21 +25,23 @@ import com.ownpace.app.domain.clock
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
-private val ROW = 52.dp
-private const val SHOWN = 5
+private const val SHOWN = 3
 
-/** A time picked by spinning three wheels: hours, minutes and seconds. */
+/** A time picked by spinning three wheels: hours, minutes and seconds. [compact] leaves room for more fields. */
 @Composable
-fun TimeWheel(seconds: Int, onChange: (Int) -> Unit) {
+fun TimeWheel(seconds: Int, compact: Boolean = false, onChange: (Int) -> Unit) {
     val total by rememberUpdatedState(seconds)
     val report by rememberUpdatedState(onChange)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        listOf(Triple(3600, 9, "h"), Triple(60, 59, "m"), Triple(1, 59, "s")).forEachIndexed { index, (size, last, unit) ->
-            if (index > 0) Text(":", Modifier.padding(horizontal = 6.dp), color = Line.Muted, style = MaterialTheme.typography.headlineMedium)
+    val units = listOf(R.string.unit_hours, R.string.unit_minutes, R.string.unit_seconds).map { stringResource(it) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(3600 to 9, 60 to 59, 1 to 59).forEachIndexed { index, (size, last) ->
             val value = seconds / size % if (size == 3600) 10 else 60
-            Wheel(value, last, unit, Modifier.weight(1f)) { picked ->
-                val current = total / size % if (size == 3600) 10 else 60
-                report(total + (picked - current) * size)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Wheel(value, last, units[index], compact, Modifier.fillMaxWidth()) { picked ->
+                    val current = total / size % if (size == 3600) 10 else 60
+                    report(total + (picked - current) * size)
+                }
+                Muted(units[index])
             }
         }
     }
@@ -43,12 +49,13 @@ fun TimeWheel(seconds: Int, onChange: (Int) -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Wheel(value: Int, last: Int, unit: String, modifier: Modifier, onPick: (Int) -> Unit) {
+private fun Wheel(value: Int, last: Int, unit: String, compact: Boolean, modifier: Modifier, onPick: (Int) -> Unit) {
+    val row = if (compact) 40.dp else 64.dp
     val list = rememberLazyListState(value)
     val scope = rememberCoroutineScope()
     val shown by rememberUpdatedState(value)
     val pick by rememberUpdatedState(onPick)
-    val half = with(androidx.compose.ui.platform.LocalDensity.current) { ROW.toPx() / 2 }
+    val half = with(androidx.compose.ui.platform.LocalDensity.current) { row.toPx() / 2 }
     val centre by remember { derivedStateOf { list.firstVisibleItemIndex + if (list.firstVisibleItemScrollOffset > half) 1 else 0 } }
 
     // Follows a time set from outside, such as the default of another distance.
@@ -62,41 +69,33 @@ private fun Wheel(value: Int, last: Int, unit: String, modifier: Modifier, onPic
         }
     }
 
-    Box(modifier.height(ROW * SHOWN).semantics { contentDescription = "$value $unit" }, contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth().height(ROW).clip(FieldShape).background(Line.Raised))
+    Box(modifier.height(row * SHOWN).semantics { contentDescription = "$value $unit" }, contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth().height(row), verticalArrangement = Arrangement.SpaceBetween) {
+            HorizontalDivider(thickness = 3.dp, color = Line.Text)
+            HorizontalDivider(thickness = 3.dp, color = Line.Text)
+        }
         LazyColumn(
             Modifier.fillMaxSize(),
             state = list,
             flingBehavior = rememberSnapFlingBehavior(list),
-            contentPadding = PaddingValues(vertical = ROW * (SHOWN / 2)),
+            contentPadding = PaddingValues(vertical = row * (SHOWN / 2)),
         ) {
             items(last + 1) { number ->
                 Box(
-                    Modifier.fillMaxWidth().height(ROW).clickable { scope.launch { list.animateScrollToItem(number) } },
+                    Modifier.fillMaxWidth().height(row).clickable { scope.launch { list.animateScrollToItem(number) } },
                     contentAlignment = Alignment.Center,
                 ) {
+                    val big = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium
                     Text(
-                        "$number$unit",
-                        // Rows fade as they leave the middle, as on a drum.
-                        Modifier.alpha(when (kotlin.math.abs(number - centre)) { 0 -> 1f; 1 -> 0.7f; else -> 0.3f }),
+                        if (number < 10 && last > 9) "0$number" else "$number",
                         color = if (number == centre) Line.Text else Line.Muted,
-                        style = if (number == centre) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                        style = if (number == centre) big else MaterialTheme.typography.titleLarge,
                     )
                 }
             }
         }
     }
 }
-
-/** The picked time said back, as in "10K in 48:30". */
-@Composable
-fun TimeSentence(text: String) = Text(
-    text,
-    Modifier.fillMaxWidth().padding(top = 12.dp),
-    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-    color = Line.Muted,
-    style = MaterialTheme.typography.titleMedium,
-)
 
 /** Where each wheel starts for a distance, before the runner moves it. */
 fun usualSeconds(meters: Int): Int = when {

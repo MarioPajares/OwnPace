@@ -1,5 +1,8 @@
 package com.ownpace.app.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.widthIn
+import com.ownpace.app.domain.paceOf
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.BackHandler
@@ -176,7 +179,7 @@ fun NewPlanScreen(
             if (last) create() else goTo(step + 1)
         }
     }) {
-        StepHeader(step, steps) { if (step == 0) onBack() else goTo(step - 1) }
+        BackRow { if (step == 0) onBack() else goTo(step - 1) }
         Text(
             stringResource(
                 when {
@@ -186,9 +189,9 @@ fun NewPlanScreen(
                     else -> R.string.recent_result
                 },
             ),
-            Modifier.padding(top = 12.dp, bottom = 20.dp),
             style = MaterialTheme.typography.headlineLarge,
         )
+        StepBar(step, steps)
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (step == 0) {
@@ -215,9 +218,8 @@ fun NewPlanScreen(
                     if (it != null) date = it.date
                 }
                 TerrainChoice(level(), enabled = climbPerKm == null && profile == null) { terrain = it }
-                Column(Modifier.fillMaxWidth().clip(FieldShape).background(Line.Raised)) {
+                Column {
                     DateRow(R.string.race_day, date, after = today) { date = it }
-                    HorizontalDivider(color = Line.Divider)
                     DateRow(R.string.training_start, start, after = today.minusDays(1)) { chosenStart = it }
                 }
                 if (startsLate) Text(stringResource(R.string.start_after_race), color = Line.Error)
@@ -225,20 +227,17 @@ fun NewPlanScreen(
                 if (replaces) Muted(stringResource(R.string.replaces_plan))
             } else if (step == 1) {
                 DistanceChoice(reference) { reference = it }
-                TimeSentence(stringResource(R.string.time_sentence, "${reference.meters / 1000}K", clock(recent)))
                 TimeWheel(recent) { time = it }
                 if (seconds == null) Text(stringResource(R.string.result_error), color = Line.Error)
                 if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
+                if (seconds != null) {
+                    Rule()
+                    Stat("${clock(paceOf(reference.meters, seconds))} /km", stringResource(R.string.pace_at, "${reference.meters / 1000}K"))
+                }
             } else if (step == 2) {
                 NumberField(weekly, { weekly = it }, R.string.weekly_km)
                 NumberField(longest, { longest = it }, R.string.longest_km)
-                Row(
-                    Modifier.fillMaxWidth().toggleable(value = hasGoal, role = Role.Switch) { hasGoal = it },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.has_goal), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Switch(checked = hasGoal, onCheckedChange = null)
-                }
+                SwitchRow(stringResource(R.string.has_goal), hasGoal) { hasGoal = it }
                 if (hasGoal) TimeWheel(goalShown) { goalTime = it }
                 if (goalWrong) Text(stringResource(R.string.result_error), color = Line.Error)
                 if (goalTooFast) {
@@ -247,13 +246,7 @@ fun NewPlanScreen(
                 if (goalSeconds != null && best != null && goalSeconds > best) {
                     Muted(stringResource(R.string.can_aim_for, clock(best)))
                 }
-                Row(
-                    Modifier.fillMaxWidth().toggleable(value = injured, role = Role.Switch) { injured = it },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.injured), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Switch(checked = injured, onCheckedChange = null)
-                }
+                SwitchRow(stringResource(R.string.injured), injured) { injured = it }
             } else {
                 DaysPerWeek(runs) { runs = it }
                 SectionTitle(stringResource(R.string.running_days))
@@ -277,15 +270,10 @@ fun NewPlanScreen(
 
 @Composable
 private fun NumberField(value: String, onChange: (String) -> Unit, label: Int) {
-    TextField(
-        value, { onChange(digitsOnly(it, 3)) },
-        Modifier.fillMaxWidth(),
-        label = { Text(stringResource(label)) },
+    LineField(
+        value, { onChange(digitsOnly(it, 3)) }, stringResource(label),
         keyboardOptions = numberKeyboard,
         keyboardActions = closeKeyboard(),
-        singleLine = true,
-        shape = FieldShape,
-        colors = fieldColors(),
     )
 }
 
@@ -309,48 +297,42 @@ private fun DaysPerWeek(count: Int, onChange: (Int) -> Unit) {
     fun Step(sign: String, label: Int, to: Int) {
         val name = stringResource(label)
         val possible = to in TrainingDays.MIN..TrainingDays.MAX
+        val color = if (possible) Line.Text else Line.Divider
         Box(
-            Modifier.size(52.dp)
-                .clip(CircleShape)
-                .background(Line.Divider)
+            Modifier.size(56.dp)
+                .border(2.dp, color)
                 .clickable(enabled = possible, role = Role.Button) { onChange(to) }
                 .semantics { contentDescription = name },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                sign,
-                Modifier.clearAndSetSemantics {},
-                color = if (possible) Line.Now else Line.Rail,
-                style = MaterialTheme.typography.headlineLarge,
-            )
+            Text(sign, Modifier.clearAndSetSemantics {}, color = color, style = MaterialTheme.typography.headlineMedium)
         }
     }
-    Row(
-        Modifier.fillMaxWidth().background(Line.Raised, FieldShape).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Step("−", R.string.fewer_days, count - 1)
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$count", style = MaterialTheme.typography.displayMedium, color = Line.Text)
-            Muted(stringResource(R.string.days_per_week))
+        Row(Modifier.weight(1f), Arrangement.Center, Alignment.Bottom) {
+            Text("$count", style = MaterialTheme.typography.displayLarge)
+            Text(
+                stringResource(R.string.days_per_week), Modifier.padding(start = 10.dp, bottom = 12.dp).widthIn(max = 150.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
         Step("+", R.string.more_days, count + 1)
     }
 }
 
-/** The seven weekdays as round toggles, Monday first. */
+/** The seven weekdays as square toggles, Monday first. */
 @Composable
 private fun DayPicker(selected: Set<DayOfWeek>, enabled: (DayOfWeek) -> Boolean, onToggle: (DayOfWeek) -> Unit) {
     val letters = stringResource(R.string.week_letters)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         DayOfWeek.entries.forEach { day ->
             val chosen = day in selected
             val name = day.getDisplayName(TextStyle.FULL, appLocale)
             Box(
                 Modifier.weight(1f)
-                    .aspectRatio(1f)
-                    .clip(CircleShape)
-                    .background(if (chosen) Line.Now else Line.Raised)
+                    .height(52.dp)
+                    .background(if (chosen) Line.Text else Line.Raised)
                     .toggleable(value = chosen, enabled = enabled(day), role = Role.Checkbox) { onToggle(day) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -358,9 +340,9 @@ private fun DayPicker(selected: Set<DayOfWeek>, enabled: (DayOfWeek) -> Boolean,
                     letters[day.value - 1].toString(),
                     Modifier.clearAndSetSemantics { contentDescription = name },
                     color = when {
-                        chosen -> Line.OnNow
+                        chosen -> Line.Bg
                         enabled(day) -> Line.Text
-                        else -> Line.Divider
+                        else -> Line.Muted
                     },
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -369,24 +351,21 @@ private fun DayPicker(selected: Set<DayOfWeek>, enabled: (DayOfWeek) -> Boolean,
     }
 }
 
-/** Back, how far along the steps are, and their count. */
+/** How far along the steps are, and their count. */
 @Composable
-private fun StepHeader(step: Int, steps: Int, onBack: () -> Unit) {
+private fun StepBar(step: Int, steps: Int) {
     val description = stringResource(R.string.step_of, step + 1, steps)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
-        }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(steps) {
-                Box(Modifier.weight(1f).height(4.dp).background(if (it <= step) Line.Now else Line.Raised, CircleShape))
-            }
+    Row(
+        Modifier.padding(top = 14.dp, bottom = 18.dp).clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        repeat(steps) {
+            Box(Modifier.weight(1f).height(6.dp).background(if (it <= step) Line.Text else Line.Divider))
         }
         Text(
-            "${step + 1}/$steps",
-            Modifier.clearAndSetSemantics { contentDescription = description },
-            color = Line.Muted,
-            style = MaterialTheme.typography.labelMedium,
+            stringResource(R.string.step_short, step + 1, steps), Modifier.padding(start = 8.dp),
+            style = MaterialTheme.typography.titleMedium,
         )
     }
 }
@@ -411,7 +390,7 @@ private val ClockTransformation = VisualTransformation { text ->
 @Composable
 fun DistanceChoice(selected: RaceDistance, onSelect: (RaceDistance) -> Unit) {
     val names = RaceDistance.entries.associateWith { stringResource(raceName(it)) }
-    SegmentBar(RaceDistance.entries, selected, { "${it.meters / 1000}K" }, { names.getValue(it) }, onSelect)
+    Choice(RaceDistance.entries, selected, { "${it.meters / 1000}K" }, { names.getValue(it) }, onSelect)
 }
 
 /** How hilly the race is: shown when the calendar knows it, chosen by the runner when not. */
@@ -428,40 +407,7 @@ private fun TerrainChoice(selected: Terrain?, enabled: Boolean, onSelect: (Terra
     }
     Column {
         SectionTitle(stringResource(R.string.terrain))
-        SegmentBar(Terrain.entries, selected, { names.getValue(it) }, { names.getValue(it) }, onSelect, enabled)
-    }
-}
-
-/** One choice out of a few, side by side. */
-@Composable
-private fun <T> SegmentBar(
-    options: List<T>,
-    selected: T?,
-    label: (T) -> String,
-    spoken: (T) -> String,
-    onSelect: (T) -> Unit,
-    enabled: Boolean = true,
-) {
-    Row(Modifier.fillMaxWidth().background(Line.Raised, FieldShape).padding(4.dp).selectableGroup()) {
-        options.forEach {
-            val chosen = it == selected
-            val name = spoken(it)
-            Box(
-                Modifier.weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (chosen) Line.Now else Color.Transparent)
-                    .selectable(selected = chosen, enabled = enabled, role = Role.RadioButton) { onSelect(it) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label(it),
-                    Modifier.clearAndSetSemantics { contentDescription = name },
-                    color = if (chosen) Line.OnNow else Line.Muted,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-        }
+        Choice(Terrain.entries, selected, { names.getValue(it) }, { names.getValue(it) }, onSelect, enabled)
     }
 }
 
@@ -471,24 +417,24 @@ private fun <T> SegmentBar(
 private fun DateRow(label: Int, date: LocalDate?, after: LocalDate, onPick: (LocalDate) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    Row(
-        Modifier.fillMaxWidth()
-            .clickable(role = Role.Button) {
-                focus.clearFocus()
-                open = true
-            }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) {
+            focus.clearFocus()
+            open = true
+        },
     ) {
-        Column(Modifier.weight(1f)) {
-            Muted(stringResource(label))
-            Text(
-                date?.long() ?: stringResource(R.string.choose_date),
-                color = if (date == null) Line.Now else Line.Text,
-                style = MaterialTheme.typography.titleMedium,
-            )
+        Row(Modifier.padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Muted(stringResource(label))
+                Text(
+                    date?.long() ?: stringResource(R.string.choose_date),
+                    color = if (date == null) Line.Now else Line.Text,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
+            Icon(painterResource(R.drawable.ic_plan), contentDescription = null)
         }
-        Icon(painterResource(R.drawable.ic_plan), contentDescription = null, tint = Line.Muted)
+        Rule(strong = true)
     }
 
     if (open) {
@@ -519,18 +465,11 @@ fun parsePace(text: String): Int? = parseClock(text)?.takeIf { it in 150..600 }
 @Composable
 fun PaceField(value: String, onChange: (String) -> Unit, label: Int, tried: Boolean, modifier: Modifier = Modifier) {
     val error = tried && parsePace(clockFromDigits(value)) == null
-    TextField(
-        value, { onChange(digitsOnly(it, 4)) },
-        modifier,
-        label = { Text(stringResource(label), maxLines = 1) },
-        placeholder = { Text("m:ss") },
+    LineField(
+        value, { onChange(digitsOnly(it, 4)) }, stringResource(label), modifier,
         keyboardOptions = numberKeyboard,
         keyboardActions = closeKeyboard(),
         visualTransformation = ClockTransformation,
-        singleLine = true,
-        isError = error,
-        supportingText = if (error) ({ Text(stringResource(R.string.pace_error)) }) else null,
-        shape = FieldShape,
-        colors = fieldColors(),
+        error = if (error) stringResource(R.string.pace_error) else null,
     )
 }

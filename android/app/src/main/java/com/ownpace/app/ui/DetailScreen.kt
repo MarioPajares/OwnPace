@@ -1,5 +1,6 @@
 package com.ownpace.app.ui
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,48 +27,45 @@ fun DetailScreen(state: UiState, workout: Workout, onBack: () -> Unit, onLog: ()
         if (log?.startedAt != null) {
             TextButton(onClick = onActivity, Modifier.fillMaxWidth()) { Text(stringResource(R.string.see_activity)) }
         }
-        if (log == null && workout.kind != Kind.RACE) {
-            TextButton(onClick = onEdit, Modifier.fillMaxWidth()) { Text(stringResource(R.string.edit_workout)) }
-        }
-        if (log == null && freeDays.isNotEmpty()) {
-            OutlinedButton(
-                onClick = { moving = true },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Line.Text),
-            ) { Text(stringResource(R.string.move_day), style = MaterialTheme.typography.labelLarge) }
+        val canEdit = log == null && workout.kind != Kind.RACE
+        val canMove = log == null && freeDays.isNotEmpty()
+        if (canEdit || canMove) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (canEdit) LineButton(stringResource(R.string.edit_workout), Modifier.weight(1f), onEdit)
+                if (canMove) LineButton(stringResource(R.string.move_day), Modifier.weight(1f)) { moving = true }
+            }
         }
     }) {
-        BackRow(workout.date.long(), onBack)
-        KindTag(workout.kind)
-        Text(title(workout), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineLarge)
-        Muted(summary(workout))
+        BackRow(onBack)
+        Title(title(workout), workout.date.long())
+        Rule(strong = true)
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Stat("${km(workout.meters)} km", stringResource(R.string.distance))
+            // Words instead of figures are set smaller, to stay on one line.
+            val words = workout.mainPace == null || paceLine(workout) == stringResource(R.string.by_feel)
+            Stat(
+                paceLine(workout).removeSuffix(" /km"), stringResource(R.string.pace), Modifier.weight(1f),
+                style = if (words) MaterialTheme.typography.titleMedium else null,
+            )
+            Stat("${(workout.seconds + 30) / 60} min", stringResource(R.string.duration_approx))
+        }
+        Rule()
         // Long runs look for a route as hilly as the race.
         state.data.plan.course?.let { course ->
             if (workout.kind == Kind.LONG && course.terrain != Terrain.FLAT) {
-                Muted(stringResource(R.string.climb, course.climbPerKm * workout.meters / 1000))
+                Muted(stringResource(R.string.climb, course.climbPerKm * workout.meters / 1000), Modifier.padding(top = 8.dp))
             }
         }
         log?.let {
-            Text("✓ " + stringResource(R.string.done_result, km(it.meters), clock(it.seconds)), color = Line.Ok)
-        }
-        Profile(workout, Modifier.padding(top = 12.dp))
-
-        workout.blocks.forEach { block ->
-            SectionTitle(
-                stringResource(
-                    when (block.section) {
-                        Section.WARMUP -> R.string.section_warmup
-                        Section.MAIN -> R.string.section_main
-                        Section.COOLDOWN -> R.string.section_cooldown
-                    },
-                ),
+            Text(
+                "✓ " + stringResource(R.string.done_result, km(it.meters), clock(it.seconds)),
+                Modifier.padding(top = 8.dp), color = Line.Ok,
             )
-            BlockCard(block)
         }
+        Profile(workout, Modifier.padding(top = 20.dp))
 
-
-        Description(workout)
+        workout.blocks.forEach { block -> BlockRows(block) }
+        CopyDescription(workout)
     }
 
     if (moving) {
@@ -86,36 +84,28 @@ fun DetailScreen(state: UiState, workout: Workout, onBack: () -> Unit, onLog: ()
     }
 }
 
+/** One part of the session: its steps, each with its pace. */
 @Composable
-private fun BlockCard(block: Block) {
-    Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(14.dp)).background(Line.Raised),
-    ) {
-        val accent = if (block.section == Section.MAIN) Line.Now else Line.Rail
-        Box(Modifier.width(6.dp).fillMaxHeight().background(accent))
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-            if (block.repeats > 1) {
-                Text(stringResource(R.string.repeat, block.repeats), color = Line.Now, style = MaterialTheme.typography.titleMedium)
-            }
-            block.steps.forEachIndexed { index, step ->
-                if (index > 0) HorizontalDivider(color = Line.Divider)
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stepName(step), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Column(horizontalAlignment = Alignment.End) {
-                        if (step.type == StepType.REST) {
-                            Text(clock(step.rest), style = MaterialTheme.typography.titleMedium)
-                            Muted("min")
-                        } else if (step.type.byEffort) {
-                            Muted(stringResource(R.string.by_feel))
-                        } else {
-                            Text("${clock(step.fastest)}–${clock(step.slowest)}", style = MaterialTheme.typography.titleMedium)
-                            Muted("/km")
-                        }
-                    }
-                }
+private fun BlockRows(block: Block) {
+    val section = stringResource(
+        when (block.section) {
+            Section.WARMUP -> R.string.section_warmup
+            Section.MAIN -> R.string.section_main
+            Section.COOLDOWN -> R.string.section_cooldown
+        },
+    )
+    val repeats = if (block.repeats > 1) " · " + stringResource(R.string.repeat, block.repeats) else ""
+    SectionTitle(section + repeats)
+    block.steps.forEach { step ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stepName(step), Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.titleMedium)
+            when {
+                step.type == StepType.REST -> Text("${clock(step.rest)} min", style = MaterialTheme.typography.titleMedium)
+                step.type.byEffort -> Muted(stringResource(R.string.by_feel))
+                else -> Text("${clock(step.fastest)}–${clock(step.slowest)} /km", style = MaterialTheme.typography.titleMedium)
             }
         }
+        Rule()
     }
 }
 
