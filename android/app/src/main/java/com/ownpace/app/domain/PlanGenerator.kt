@@ -82,8 +82,21 @@ object PlanGenerator {
         return predict(reference.meters, seconds, target.meters, if (short) 1.08 else 1.06)
     }
 
-    /** Largest share of the time it is realistic to gain: 0.25 % a week, up to 5 %. */
-    fun improvement(weeks: Int): Double = minOf(0.05, 0.0025 * weeks.coerceAtLeast(0))
+    /** Largest share of the time it is realistic to gain: 0.4 % a week, up to 5 %. */
+    fun improvement(weeks: Int): Double = minOf(0.05, 0.004 * weeks.coerceAtLeast(0))
+
+    /** Training paces after gaining [gain], a share of the current time; the race pace stays. */
+    fun faster(paces: Paces, gain: Double): Paces {
+        fun pace(seconds: Int) = (seconds * (1 - gain)).roundToInt()
+        return paces.copy(easy = pace(paces.easy), threshold = pace(paces.threshold), interval = pace(paces.interval))
+    }
+
+    /** Share of the whole improvement that the paces of a phase already ask for. */
+    private fun reached(phase: Phase) = when (phase) {
+        Phase.BASE -> 0.0
+        Phase.BUILD -> 0.5
+        Phase.SPECIFIC, Phase.TAPER -> 1.0
+    }
 
     /** Fastest realistic time on race day, with the course counted. */
     fun bestTime(current: Int, weeks: Int, course: Course): Int =
@@ -147,12 +160,12 @@ object PlanGenerator {
         require(available >= target.minWeeks) { "Not enough weeks: $available" }
         val weeks = minOf(available, MAX_WEEKS)
         val start = monday(raceDate).minusWeeks(weeks - 1L)
-        // Training paces come from the recent result; only the race pace follows the goal,
-        // which is a race-day time, and never beyond what there is time to gain.
+        // Training paces start at the recent result and get faster phase by phase. The race pace
+        // follows the goal, a race-day time, and never goes beyond what there is time to gain.
         val current = current(reference, referenceSeconds, target, fitness.weeklyKm)
         val flatGoal = fitness.goalSeconds
             ?.let { maxOf(it / course.factor, current * (1 - improvement(weeks))) }
-            ?: current.toDouble()
+            ?: (current * (1 - improvement(weeks)))
         val paces = paces(reference, referenceSeconds, target, fitness.weeklyKm)
             .copy(goal = (flatGoal * 1000 / target.meters).roundToInt())
         val racePace = (flatGoal * course.factor * 1000 / target.meters).roundToInt()
@@ -177,7 +190,6 @@ object PlanGenerator {
         var longest = fitness.longestKm?.toDouble() ?: (volume.long.first - 2.0)
 
         val phases = phases(weeks)
-        val hillPace = (paces.interval * 1.2).roundToInt()
         val hillMeters = when (course.terrain) {
             Terrain.FLAT -> 200
             Terrain.MODERATE -> 300
@@ -185,9 +197,10 @@ object PlanGenerator {
         }
         val workouts = mutableListOf<Workout>()
 
-        fun add(week: Int, date: LocalDate, spec: WorkoutSpec) {
-            workouts += Workout("p$id-$date", date, week, spec.kind, spec.blocks(paces))
+        fun add(week: Int, date: LocalDate, spec: WorkoutSpec, at: Paces) {
+            workouts += Workout("p$id-$date", date, week, spec.kind, spec.blocks(at))
         }
+        val sharpest = faster(paces, improvement(weeks))
 
         for ((index, phase) in phases.withIndex()) {
             val progress = if (phases.size > 1) index / (phases.size - 1.0) else 1.0
@@ -202,6 +215,7 @@ object PlanGenerator {
                 lighter -> 0.8
                 else -> 1.0
             }
+            val now = faster(paces, improvement(weeks) * reached(phase))
             val care = if (fitness.injured) 0.85 else 1.0
             val weekKm = weekly * load * care
             val longKm = minOf(longest * load * care, weekKm * longShare).roundToInt().coerceAtLeast(3)
@@ -219,15 +233,15 @@ object PlanGenerator {
                 return WorkoutSpec(kind, pace, meters, reps, rest, warmupMeters = 2000, cooldownMeters = 2000)
             }
             fun intervals() = repeats(
-                Kind.INTERVALS, paces.interval, if (target.meters < RaceDistance.HALF.meters) 800 else 1000, 4..7, 90,
+                Kind.INTERVALS, now.interval, if (target.meters < RaceDistance.HALF.meters) 800 else 1000, 4..7, 90,
             )
-            fun threshold() = repeats(Kind.THRESHOLD, paces.threshold, 2000, 2..4, 120)
-            fun hills() = repeats(Kind.HILLS, hillPace, hillMeters, 6..10, 0)
+            fun threshold() = repeats(Kind.THRESHOLD, now.threshold, 2000, 2..4, 120)
+            fun hills() = repeats(Kind.HILLS, (now.interval * 1.2).roundToInt(), hillMeters, 6..10, 0)
             fun progression(): WorkoutSpec {
                 val meters = volume.easy.first * 1000
                 val finish = minOf(meters / 4, hardLeft).coerceAtLeast(0) / 100 * 100
                 hardLeft -= finish
-                return WorkoutSpec(Kind.EASY, paces.easy, meters, finishMeters = finish)
+                return WorkoutSpec(Kind.EASY, now.easy, meters, finishMeters = finish)
             }
 
             val first = when (phase) {
@@ -240,22 +254,22 @@ object PlanGenerator {
                     else -> threshold()
                 }
                 Phase.SPECIFIC -> repeats(Kind.RACE_PACE, paces.goal, volume.goalMeters, volume.goalReps, 120)
-                Phase.TAPER -> repeats(Kind.INTERVALS, paces.interval, 400, 4..6, 90)
+                Phase.TAPER -> repeats(Kind.INTERVALS, now.interval, 400, 4..6, 90)
             }
             val other = quality2?.let { if (first.kind == Kind.THRESHOLD) intervals() else threshold() }
             // Once the specific phase starts, every other long run ends at race pace.
             val finish = if (phase == Phase.SPECIFIC && !lighter && inPhase % 2 == 0) {
                 minOf(longKm * 250, hardLeft).coerceAtLeast(0) / 1000 * 1000
             } else 0
-            val long = WorkoutSpec(Kind.LONG, paces.easy, longKm * 1000, finishMeters = finish)
+            val long = WorkoutSpec(Kind.LONG, now.easy, longKm * 1000, finishMeters = finish)
 
             val hardDays = listOfNotNull(training.quality to first, other?.let { quality2!! to it }).toMap()
             val easyDays = count - 1 - hardDays.size
-            val hardKm = hardDays.values.sumOf { spec -> spec.blocks(paces).sumOf { b -> b.repeats * b.steps.sumOf { it.meters } } } / 1000.0
+            val hardKm = hardDays.values.sumOf { spec -> spec.blocks(now).sumOf { b -> b.repeats * b.steps.sumOf { it.meters } } } / 1000.0
             val easyKm = if (easyDays == 0) 0 else {
                 ((weekKm - longKm - hardKm) / easyDays).roundToInt().coerceIn(3, (volume.easy.last * 1.3).roundToInt())
             }
-            val easy = WorkoutSpec(Kind.EASY, paces.easy, easyKm * 1000)
+            val easy = WorkoutSpec(Kind.EASY, now.easy, easyKm * 1000)
 
             val monday = start.plusWeeks(index.toLong())
             for (day in training.days.sorted()) {
@@ -263,7 +277,7 @@ object PlanGenerator {
                 val spec = if (day == training.longRun) long else hardDays[day] ?: easy
                 // Nothing the day before the race, and no long run in the two days before that.
                 if (ChronoUnit.DAYS.between(date, raceDate) >= if (day == training.longRun) 3 else 2) {
-                    add(index + 1, date, spec)
+                    add(index + 1, date, spec, now)
                 }
             }
         }
@@ -274,13 +288,13 @@ object PlanGenerator {
         for (day in training.days.filter { it != training.longRun }.sorted()) {
             val date = last.plusDays(day.value - 1L)
             val spec = if (day == training.quality) {
-                WorkoutSpec(Kind.INTERVALS, paces.interval, 400, 4, 90, warmupMeters = 2000, cooldownMeters = 1000)
+                WorkoutSpec(Kind.INTERVALS, sharpest.interval, 400, 4, 90, warmupMeters = 2000, cooldownMeters = 1000)
             } else {
-                WorkoutSpec(Kind.EASY, paces.easy, if (easyRuns++ == 0) 5000 else 4000)
+                WorkoutSpec(Kind.EASY, sharpest.easy, if (easyRuns++ == 0) 5000 else 4000)
             }
-            if (ChronoUnit.DAYS.between(date, raceDate) >= 2) add(weeks, date, spec)
+            if (ChronoUnit.DAYS.between(date, raceDate) >= 2) add(weeks, date, spec, sharpest)
         }
-        add(weeks, raceDate, WorkoutSpec(Kind.RACE, racePace, target.meters))
+        add(weeks, raceDate, WorkoutSpec(Kind.RACE, racePace, target.meters), sharpest)
 
         return Plan(start, weeks, workouts.filter { it.date >= from }, name.trim(), paces, course)
     }

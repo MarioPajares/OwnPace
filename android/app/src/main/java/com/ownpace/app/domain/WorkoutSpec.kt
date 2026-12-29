@@ -49,6 +49,12 @@ data class WorkoutSpec(
     }
 
     companion object {
+        /** The easy pace changes along a plan: an edited workout keeps the one it was made with. */
+        fun pacesOf(workout: Workout, paces: Paces): Paces {
+            val gentle = setOf(StepType.EASY, StepType.LONG, StepType.WARMUP, StepType.COOLDOWN, StepType.DOWNHILL)
+            return paces.copy(easy = workout.steps.firstOrNull { it.type in gentle }?.pace ?: paces.easy)
+        }
+
         /** Reads back what defines an existing workout, to edit it. */
         fun from(workout: Workout): WorkoutSpec {
             fun meters(section: Section) = workout.blocks.filter { it.section == section }.sumOf { b -> b.steps.sumOf { it.meters } }

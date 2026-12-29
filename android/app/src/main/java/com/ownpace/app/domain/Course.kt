@@ -49,8 +49,8 @@ data class Course(
             val i = slope.coerceIn(-0.15, 0.15)
             val cost = 155.4 * i * i * i * i * i - 30.4 * i * i * i * i - 43.3 * i * i * i + 46.3 * i * i + 19.5 * i + 3.6
             val factor = cost / 3.6
-            // Braking costs too, so only half of the theoretical downhill saving counts.
-            return if (factor >= 1) factor else 1 - (1 - factor) / 2
+            // On the safe side: what a descent gives back is not counted.
+            return maxOf(factor, 1.0)
         }
     }
 }
