@@ -224,19 +224,11 @@
     <string name="cancel_plan_confirm">Pending workouts will be removed, also from Intervals.icu. What you have already run is kept.</string>
     <string name="keep_plan">Keep plan</string>
     <string name="settings_watch">Watch</string>
-    <string name="pending_count">%1$d pending</string>
     <string name="not_connected">Not connected</string>
 
     <!-- Watch: send to COROS -->
     <string name="send_coros">Send to COROS</string>
-    <string name="coros_help">Pending workouts are uploaded to Intervals.icu, which passes the upcoming ones to COROS.\n\nFirst, in Intervals.icu:\n1. In Settings, connect COROS and tick \"Upload planned workouts\".\n2. Set your running threshold pace.\n3. In Settings, Developer Settings, copy your API key.</string>
     <string name="key_label">Intervals.icu API key</string>
-    <string name="key_saved">API key saved (type to change it)</string>
-    <string name="forget_key">Forget the key</string>
-    <string name="to_send">%1$d workouts will be sent</string>
-    <string name="send">Send</string>
-    <string name="sending">Sending…</string>
-    <string name="sent">Sent to Intervals.icu: %1$d. COROS may take a few minutes.</string>
     <string name="coros_updating">Updating COROS…</string>
     <string name="coros_updated">Changes sent to COROS. They may take a few minutes.</string>
     <string name="coros_not_connected">COROS was not updated: save your key in \"Send to COROS\".</string>
@@ -274,11 +266,9 @@
     <string name="appearance_auto">Automatic</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
-    <string name="in_intervals">In Intervals.icu</string>
     <string name="coros_step_1">In Settings, connect COROS and tick “Upload planned workouts”</string>
     <string name="coros_step_2">Set your threshold running pace</string>
     <string name="coros_step_3">In Developer Settings, copy your API key</string>
-    <string name="to_send_title">To be sent</string>
     <string name="unit_hours">hours</string>
     <string name="unit_minutes">minutes</string>
     <string name="unit_seconds">seconds</string>
@@ -293,10 +283,10 @@
         <item quantity="one">%1$d-week plan</item>
         <item quantity="other">%1$d-week plan</item>
     </plurals>
-    <plurals name="workout_count">
-        <item quantity="one">%1$d workout</item>
-        <item quantity="other">%1$d workouts</item>
-    </plurals>
     <string name="language">Language</string>
     <string name="language_auto">Automatic</string>
+    <string name="key_needed_title">Intervals.icu key needed</string>
+    <string name="key_rejected_title">Check your key</string>
+    <string name="key_needed">To send your workouts to COROS, add your Intervals.icu API key.</string>
+    <string name="save_and_send">Save and send</string>
 </resources>

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -71,6 +72,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val syncing = Mutex()
 
     fun syncShown() { sync = null }
+
+    /** Whether there is a key to send with. */
+    val hasKey = keys.key.map { it != null }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Set when the user asked to send and a key is needed: it was never given or was rejected. */
+    var keyNeeded by mutableStateOf<SendState?>(null)
+        private set
+
+    fun keyAsked() { keyNeeded = null }
+
+    /** Sends the pending workouts, asking for the key if that is what stops it. [newKey] is saved first. */
+    fun sendToWatch(newKey: String? = null) {
+        keyNeeded = null
+        viewModelScope.launch {
+            try {
+                if (newKey != null) keys.save(newKey.trim())
+            } catch (e: IOException) {
+                sync = SendState.Error("Keystore")
+                return@launch
+            } catch (e: GeneralSecurityException) {
+                sync = SendState.Error("Keystore")
+                return@launch
+            }
+            updateCoros()
+            val result = sync
+            if (result == SendState.NoKey || result == SendState.BadKey) {
+                keyNeeded = result
+                sync = null
+            }
+        }
+    }
 
     fun move(moves: Map<String, LocalDate>) {
         viewModelScope.launch {
