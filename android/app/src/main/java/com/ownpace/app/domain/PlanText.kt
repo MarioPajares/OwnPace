@@ -4,12 +4,13 @@ import java.time.LocalDate
 
 /**
  * The plan as text, one record per line, so it can be stored in a single database column.
- * P plan, W workout, B block and S step; each record belongs to the one above it.
+ * P plan, C course, W workout, B block and S step; each record belongs to the one above it.
  */
 object PlanText {
     fun encode(plan: Plan): String = buildString {
         val paces = plan.paces?.run { "|$easy|$threshold|$interval|$goal" }.orEmpty()
         appendLine("P|${plan.start}|${plan.weeks}|${clean(plan.name)}$paces")
+        plan.course?.run { appendLine("C|$terrain|$climbPerKm|$hill") }
         plan.workouts.forEach { w ->
             appendLine("W|${w.id}|${w.date}|${w.week}|${w.kind}")
             w.blocks.forEach { b ->
@@ -38,7 +39,8 @@ object PlanText {
             Workout(id, LocalDate.parse(date), week.toInt(), Kind.valueOf(kind), blocks)
         }
         val paces = if (head.size < 8) null else Paces(head[4].toInt(), head[5].toInt(), head[6].toInt(), head[7].toInt())
-        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3], paces)
+        val course = rows.firstOrNull { it[0] == "C" }?.let { Course(Terrain.valueOf(it[1]), it[2].toInt(), it[3].toDouble()) }
+        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3], paces, course)
     }
 
     private fun clean(name: String) = name.replace('|', ' ').replace('\n', ' ').trim()

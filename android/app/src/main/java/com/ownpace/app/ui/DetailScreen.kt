@@ -42,6 +42,12 @@ fun DetailScreen(state: UiState, workout: Workout, onBack: () -> Unit, onLog: ()
         KindTag(workout.kind)
         Text(title(workout), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.headlineLarge)
         Muted(summary(workout))
+        // Long runs look for a route as hilly as the race.
+        state.data.plan.course?.let { course ->
+            if (workout.kind == Kind.LONG && course.terrain != Terrain.FLAT) {
+                Muted(stringResource(R.string.climb, course.climbPerKm * workout.meters / 1000))
+            }
+        }
         log?.let {
             Text("✓ " + stringResource(R.string.done_result, km(it.meters), clock(it.seconds)), color = Line.Ok)
         }

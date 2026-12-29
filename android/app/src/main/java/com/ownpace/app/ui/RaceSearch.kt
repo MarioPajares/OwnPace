@@ -42,6 +42,7 @@ fun RaceField(
     onName: (String) -> Unit,
     picked: CatalogRace?,
     missing: Boolean,
+    onProfile: (CourseProfile) -> Unit,
     onPick: (CatalogRace?) -> Unit,
 ) {
     var results by remember(half) { mutableStateOf<List<CatalogRace>?>(null) }
@@ -102,7 +103,7 @@ fun RaceField(
         var profile by remember(picked.slug) { mutableStateOf<CourseProfile?>(null) }
         LaunchedEffect(picked.slug) {
             profile = try {
-                RaceCatalog.profile(picked.slug)
+                RaceCatalog.profile(picked.slug)?.also(onProfile)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
