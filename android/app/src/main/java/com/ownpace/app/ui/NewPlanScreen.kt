@@ -195,6 +195,9 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                 if (goalTooFast) {
                     Text(stringResource(R.string.goal_too_fast, clock(best!!)), color = Line.Error)
                 }
+                if (goalSeconds != null && best != null && goalSeconds > best) {
+                    Muted(stringResource(R.string.can_aim_for, clock(best)))
+                }
                 Row(
                     Modifier.fillMaxWidth().toggleable(value = injured, role = Role.Switch) { injured = it },
                     verticalAlignment = Alignment.CenterVertically,

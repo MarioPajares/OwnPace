@@ -208,6 +208,7 @@
     <string name="date_unconfirmed">Date to be confirmed</string>
     <string name="progression_run">Run with a fast finish</string>
     <string name="goal_too_fast">The most realistic time for this race is %1$s</string>
+    <string name="can_aim_for">This plan can aim for %1$s</string>
     <string name="time_sentence">I can currently run %1$s in %2$s</string>
     <string name="has_goal">I have a goal time</string>
     <string name="days_per_week">days a week</string>

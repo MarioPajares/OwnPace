@@ -25,7 +25,7 @@ class OwnPlanTest {
             RaceDistance.HALF, today.plusWeeks(14), RaceDistance.TEN_K, 2880, "", today, 1,
         )
         plan.workouts.forEach {
-            assertEquals(it.id, it.blocks, WorkoutSpec.from(it).blocks(plan.paces!!))
+            assertEquals(it.id, it.blocks, WorkoutSpec.from(it).blocks(WorkoutSpec.pacesOf(it, plan.paces!!)))
         }
     }
 

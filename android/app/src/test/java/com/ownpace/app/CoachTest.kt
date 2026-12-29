@@ -41,7 +41,7 @@ class CoachTest {
     @Test fun `a goal is capped at what there is time to gain`() {
         val current = PlanGenerator.current(RaceDistance.TEN_K, 3000, RaceDistance.HALF)
         val best = PlanGenerator.bestTime(current, 13, Course.custom(Terrain.FLAT))
-        assertEquals((current * 0.9675).toInt().toDouble(), best.toDouble(), 1.0)
+        assertEquals((current * 0.95).toInt().toDouble(), best.toDouble(), 1.0)
         assertEquals(Math.round(best * 1000.0 / 21_097).toInt(), plan(Fitness(goalSeconds = 4000)).pace(Kind.RACE))
     }
 

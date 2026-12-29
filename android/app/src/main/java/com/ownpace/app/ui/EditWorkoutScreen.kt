@@ -87,7 +87,7 @@ fun EditWorkoutScreen(plan: Plan, date: LocalDate, onBack: () -> Unit, onSave: (
                 ) {
                     val spec = WorkoutSpec(kind, target, meters, count, restSeconds, finishMeters, warmupMeters, cooldownMeters)
                     val id = existing?.id ?: "p${System.currentTimeMillis()}-$date"
-                    onSave(plan.withWorkout(Workout(id, date, plan.weekOf(date), kind, spec.blocks(paces))))
+                    onSave(plan.withWorkout(Workout(id, date, plan.weekOf(date), kind, spec.blocks(existing?.let { WorkoutSpec.pacesOf(it, paces) } ?: paces))))
                 }
             }
         }
