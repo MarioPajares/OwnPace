@@ -53,8 +53,8 @@
     <string name="how_was_it">How did it go?</string>
     <string name="distance_label">Distance (km)</string>
     <string name="distance_error">Enter a distance, for example 10.7</string>
-    <string name="time_label">Total time (min:s)</string>
-    <string name="time_error">Enter the time as 58:40 or 1:02:05</string>
+    <string name="time_label">Total time</string>
+    <string name="time_error">Pick a time</string>
     <string name="average_pace">Average pace</string>
     <string name="effort">Effort</string>
     <string name="note_label">Note (optional)</string>
@@ -165,7 +165,7 @@
     <string name="create_plan">Create plan</string>
     <string name="replaces_plan">It replaces your current plan.</string>
     <string name="recent_result">Your recent result</string>
-    <string name="result_error">Enter a real time, such as 48:30 or 1:45:00</string>
+    <string name="result_error">That time does not look real for this distance</string>
     <string name="too_soon">You need at least %1$d weeks for this distance.</string>
     <string name="accept">OK</string>
     <string name="your_paces">Your paces</string>
@@ -198,7 +198,6 @@
     <string name="your_training">Your training</string>
     <string name="weekly_km">Kilometres per week (optional)</string>
     <string name="longest_km">Longest recent run in km (optional)</string>
-    <string name="goal_time">Goal time (optional)</string>
     <string name="injured">Recent injury or niggles</string>
     <string name="goal_too_fast">Much faster than your result suggests (%1$s).</string>
     <string name="terrain">Elevation</string>
@@ -211,4 +210,6 @@
     <string name="target_race">Your race</string>
     <string name="choose_date">Choose date</string>
     <string name="date_unconfirmed">Date to be confirmed</string>
+    <string name="time_sentence">I can currently run %1$s in %2$s</string>
+    <string name="has_goal">I have a goal time</string>
 </resources>
