@@ -58,8 +58,8 @@
     <string name="how_was_it">¿Cómo ha ido?</string>
     <string name="distance_label">Distancia (km)</string>
     <string name="distance_error">Escribe una distancia, por ejemplo 10,7</string>
-    <string name="time_label">Tiempo total (min:s)</string>
-    <string name="time_error">Escribe el tiempo como 58:40 o 1:02:05</string>
+    <string name="time_label">Tiempo total</string>
+    <string name="time_error">Elige un tiempo</string>
     <string name="average_pace">Ritmo medio</string>
     <string name="effort">Esfuerzo</string>
     <string-array name="efforts">
@@ -174,7 +174,7 @@
     <string name="create_plan">Crear plan</string>
     <string name="replaces_plan">Sustituye a tu plan actual.</string>
     <string name="recent_result">Tu marca reciente</string>
-    <string name="result_error">Escribe un tiempo real, como 48:30 o 1:45:00</string>
+    <string name="result_error">Ese tiempo no parece real para esta distancia</string>
     <string name="too_soon">Necesitas al menos %1$d semanas para esta distancia.</string>
     <string name="accept">Aceptar</string>
     <string name="your_paces">Tus ritmos</string>
@@ -207,7 +207,6 @@
     <string name="your_training">Tu entrenamiento</string>
     <string name="weekly_km">Kilómetros por semana (opcional)</string>
     <string name="longest_km">Tirada más larga reciente en km (opcional)</string>
-    <string name="goal_time">Tiempo objetivo (opcional)</string>
     <string name="injured">Lesión o molestias recientes</string>
     <string name="goal_too_fast">Mucho más rápido de lo que indica tu marca (%1$s).</string>
     <string name="terrain">Desnivel</string>
@@ -220,4 +219,6 @@
     <string name="target_race">Tu carrera</string>
     <string name="choose_date">Elegir fecha</string>
     <string name="date_unconfirmed">Fecha por confirmar</string>
+    <string name="time_sentence">Ahora puedo correr %1$s en %2$s</string>
+    <string name="has_goal">Tengo un tiempo objetivo</string>
 </resources>

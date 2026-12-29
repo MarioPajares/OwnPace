@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
 fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCreate: (Plan) -> Unit) {
     var reference by rememberSaveable { mutableStateOf(RaceDistance.TEN_K) }
     var target by rememberSaveable { mutableStateOf(RaceDistance.TEN_K) }
-    var time by rememberSaveable { mutableStateOf("") }
+    var time by rememberSaveable { mutableStateOf<Int?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
     var date by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var chosenStart by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -56,10 +56,12 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
 
     var weekly by rememberSaveable { mutableStateOf("") }
     var longest by rememberSaveable { mutableStateOf("") }
-    var goalTime by rememberSaveable { mutableStateOf("") }
+    var goalTime by rememberSaveable { mutableStateOf<Int?>(null) }
+    var hasGoal by rememberSaveable { mutableStateOf(false) }
     var injured by rememberSaveable { mutableStateOf(false) }
 
-    val seconds = parseClock(clockFromDigits(time))?.takeIf { PlanGenerator.isPlausible(reference, it) }
+    val recent = time ?: usualSeconds(reference.meters)
+    val seconds = recent.takeIf { PlanGenerator.isPlausible(reference, it) }
     val tooSoon = !own && date?.let { PlanGenerator.weeksUntil(start, it) < target.minWeeks } == true
     val startsLate = date?.let { start >= it } == true
     val typed = listOf(easy, threshold, interval, goal).map { parsePace(clockFromDigits(it)) }
@@ -70,8 +72,11 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     var longRun by rememberSaveable { mutableStateOf(TrainingDays.DEFAULT.longRun) }
     val chosenDays = DayOfWeek.entries.filter { days and bit(it) != 0 }.toSet()
 
-    val goalSeconds = parseClock(clockFromDigits(goalTime))?.takeIf { PlanGenerator.isPlausible(target, it) }
-    val goalWrong = goalTime.isNotEmpty() && goalSeconds == null
+    // The goal wheels start at what the recent result predicts.
+    val goalShown = goalTime ?: seconds?.let { PlanGenerator.predict(reference.meters, it, target.meters) }
+        ?: usualSeconds(target.meters)
+    val goalSeconds = goalShown.takeIf { hasGoal && PlanGenerator.isPlausible(target, it) }
+    val goalWrong = hasGoal && goalSeconds == null
 
     // The race, then what you can run today, your training, then your days. An own plan is filled in by hand, so it has no days step.
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -188,19 +193,9 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                     }
                 } else {
                     DistanceChoice(reference) { reference = it }
-                    TextField(
-                        time, { time = digitsOnly(it, 6) },
-                        Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.time_label)) },
-                        keyboardOptions = numberKeyboard,
-                        keyboardActions = closeKeyboard(),
-                        visualTransformation = ClockTransformation,
-                        singleLine = true,
-                        isError = time.length >= 4 && seconds == null,
-                        supportingText = if (time.length >= 4 && seconds == null) ({ Text(stringResource(R.string.result_error)) }) else null,
-                        shape = FieldShape,
-                        colors = fieldColors(),
-                    )
+                    TimeSentence(stringResource(R.string.time_sentence, "${reference.meters / 1000}K", clock(recent)))
+                    TimeWheel(recent) { time = it }
+                    if (seconds == null) Text(stringResource(R.string.result_error), color = Line.Error)
                     if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
                 }
                 TextButton(onClick = { own = !own }) {
@@ -209,19 +204,15 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
             } else if (step == 2) {
                 NumberField(weekly, { weekly = it }, R.string.weekly_km)
                 NumberField(longest, { longest = it }, R.string.longest_km)
-                TextField(
-                    goalTime, { goalTime = digitsOnly(it, 6) },
-                    Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.goal_time)) },
-                    keyboardOptions = numberKeyboard,
-                    keyboardActions = closeKeyboard(),
-                    visualTransformation = ClockTransformation,
-                    singleLine = true,
-                    isError = goalWrong,
-                    supportingText = if (goalWrong) ({ Text(stringResource(R.string.result_error)) }) else null,
-                    shape = FieldShape,
-                    colors = fieldColors(),
-                )
+                Row(
+                    Modifier.fillMaxWidth().toggleable(value = hasGoal, role = Role.Switch) { hasGoal = it },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.has_goal), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Switch(checked = hasGoal, onCheckedChange = null)
+                }
+                if (hasGoal) TimeWheel(goalShown) { goalTime = it }
+                if (goalWrong) Text(stringResource(R.string.result_error), color = Line.Error)
                 if (goalTooFast) {
                     Text(stringResource(R.string.goal_too_fast, clock(predicted!!)), color = Line.Error)
                 }
