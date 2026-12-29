@@ -137,18 +137,6 @@ object PlanGenerator {
         return minOf(days, 7 - days)
     }
 
-    /** A plan with only the race in it, to be filled in by hand with the runner's own paces. */
-    fun blank(target: RaceDistance, raceDate: LocalDate, paces: Paces, name: String, from: LocalDate, id: Long): Plan {
-        require(raceDate > from) { "Race in the past" }
-        val available = weeksUntil(from, raceDate)
-        val weeks = minOf(available, MAX_WEEKS)
-        val race = WorkoutSpec(Kind.RACE, paces.goal, target.meters).blocks(paces)
-        return Plan(
-            monday(raceDate).minusWeeks(weeks - 1L), weeks,
-            listOf(Workout("p$id-$raceDate", raceDate, weeks, Kind.RACE, race)), name.trim(), paces,
-        )
-    }
-
     /** Nothing is planned before [from]. [id] tells these workouts apart from those of earlier plans. */
     fun generate(
         target: RaceDistance, raceDate: LocalDate, reference: RaceDistance, referenceSeconds: Int,

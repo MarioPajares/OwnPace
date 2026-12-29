@@ -50,12 +50,6 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     var date by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var chosenStart by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val start = chosenStart?.takeIf { it >= today } ?: PlanGenerator.defaultStart(today)
-    var own by rememberSaveable { mutableStateOf(false) }
-    var easy by rememberSaveable { mutableStateOf("") }
-    var threshold by rememberSaveable { mutableStateOf("") }
-    var interval by rememberSaveable { mutableStateOf("") }
-    var goal by rememberSaveable { mutableStateOf("") }
-
     var weekly by rememberSaveable { mutableStateOf("") }
     var longest by rememberSaveable { mutableStateOf("") }
     var goalTime by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -64,10 +58,8 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
 
     val recent = time ?: usualSeconds(reference.meters)
     val seconds = recent.takeIf { PlanGenerator.isPlausible(reference, it) }
-    val tooSoon = !own && date?.let { PlanGenerator.weeksUntil(start, it) < target.minWeeks } == true
+    val tooSoon = date?.let { PlanGenerator.weeksUntil(start, it) < target.minWeeks } == true
     val startsLate = date?.let { start >= it } == true
-    val typed = listOf(easy, threshold, interval, goal).map { parsePace(clockFromDigits(it)) }
-    val paces = if (typed.all { it != null }) Paces(typed[0]!!, typed[1]!!, typed[2]!!, typed[3]!!) else null
 
     // Bit 0 is Monday. The default is the plan's usual four days.
     var days by rememberSaveable { mutableIntStateOf(bits(TrainingDays.DEFAULT.days)) }
@@ -82,7 +74,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     val goalSeconds = goalShown.takeIf { hasGoal && PlanGenerator.isPlausible(target, it) }
     val goalWrong = hasGoal && goalSeconds == null
 
-    // The race, then what you can run today, your training, then your days. An own plan is filled in by hand, so it has no days step.
+    // The race, then what you can run today, your training, then your days.
     var step by rememberSaveable { mutableIntStateOf(0) }
     var race by remember { mutableStateOf<CatalogRace?>(null) }
     var profile by remember { mutableStateOf<CourseProfile?>(null) }
@@ -110,15 +102,13 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
         step = next
     }
     BackHandler(enabled = step > 0) { goTo(step - 1) }
-    val steps = if (own) 2 else 4
+    val steps = 4
 
     fun create() {
         val raceDate = date ?: return
         val id = System.currentTimeMillis()
         if (tooSoon) return
-        if (own) {
-            paces?.let { onCreate(PlanGenerator.blank(target, raceDate, it, name, start, id)) }
-        } else if (seconds != null && chosenDays.size >= runs) {
+        if (seconds != null && chosenDays.size >= runs) {
             val training = TrainingDays.spread(chosenDays, longRun, runs)
             val fitness = Fitness(weekly.toIntOrNull(), longest.toIntOrNull(), goalSeconds, injured)
             onCreate(PlanGenerator.generate(target, raceDate, reference, seconds, name, start, id, training, fitness, course()))
@@ -126,8 +116,8 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     }
 
     val complete = when (step) {
-        0 -> name.isNotBlank() && date != null && !startsLate && !tooSoon && (own || level() != null)
-        1 -> if (own) paces != null else seconds != null && !tooSoon
+        0 -> name.isNotBlank() && date != null && !startsLate && !tooSoon && level() != null
+        1 -> seconds != null && !tooSoon
         2 -> !goalWrong
         else -> chosenDays.size >= runs
     }
@@ -145,7 +135,6 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                     step == 0 -> R.string.target_race
                     step == 2 -> R.string.your_training
                     step == 3 -> R.string.your_days
-                    own -> R.string.your_paces
                     else -> R.string.recent_result
                 },
             ),
@@ -176,9 +165,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                     // Without a confirmed date the runner picks it; an earlier race's date must not stay.
                     if (it != null) date = it.date
                 }
-                if (!own) {
-                    TerrainChoice(level(), enabled = climbPerKm == null && profile == null) { terrain = it }
-                }
+                TerrainChoice(level(), enabled = climbPerKm == null && profile == null) { terrain = it }
                 Column(Modifier.fillMaxWidth().clip(FieldShape).background(Line.Raised)) {
                     DateRow(R.string.race_day, date, after = today) { date = it }
                     HorizontalDivider(color = Line.Divider)
@@ -188,25 +175,11 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                 if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
                 if (replaces) Muted(stringResource(R.string.replaces_plan))
             } else if (step == 1) {
-                if (own) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PaceField(easy, { easy = it }, R.string.tag_easy, easy.length >= 3, Modifier.weight(1f))
-                        PaceField(threshold, { threshold = it }, R.string.tag_threshold, threshold.length >= 3, Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PaceField(interval, { interval = it }, R.string.intervals_name, interval.length >= 3, Modifier.weight(1f))
-                        PaceField(goal, { goal = it }, R.string.tag_race_pace, goal.length >= 3, Modifier.weight(1f))
-                    }
-                } else {
-                    DistanceChoice(reference) { reference = it }
-                    TimeSentence(stringResource(R.string.time_sentence, "${reference.meters / 1000}K", clock(recent)))
-                    TimeWheel(recent) { time = it }
-                    if (seconds == null) Text(stringResource(R.string.result_error), color = Line.Error)
-                    if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
-                }
-                TextButton(onClick = { own = !own }) {
-                    Text(stringResource(if (own) R.string.use_result else R.string.use_own_paces))
-                }
+                DistanceChoice(reference) { reference = it }
+                TimeSentence(stringResource(R.string.time_sentence, "${reference.meters / 1000}K", clock(recent)))
+                TimeWheel(recent) { time = it }
+                if (seconds == null) Text(stringResource(R.string.result_error), color = Line.Error)
+                if (tooSoon) Text(stringResource(R.string.too_soon, target.minWeeks), color = Line.Error)
             } else if (step == 2) {
                 NumberField(weekly, { weekly = it }, R.string.weekly_km)
                 NumberField(longest, { longest = it }, R.string.longest_km)
