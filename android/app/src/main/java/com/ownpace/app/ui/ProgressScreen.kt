@@ -1,5 +1,7 @@
 package com.ownpace.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -25,7 +27,6 @@ fun ProgressScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String
     val current = plan.weekOf(today)
     val planned = (1..plan.weeks).map { week -> plan.inWeek(week).sumOf { it.meters } }
     val done = (1..plan.weeks).map { week -> plan.inWeek(week).sumOf { data.logs[it.id]?.meters ?: 0 } }
-    val due = plan.workouts.filter { it.date <= today || it.id in data.logs }
     val completed = plan.workouts.count { it.id in data.logs }
     // Only plan workouts count here: free runs show up in the calendar.
     val workouts = plan.workouts.associateBy { it.id }
@@ -37,32 +38,24 @@ fun ProgressScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String
     val since = minOf(plan.start, today, logged.lastOrNull()?.first ?: today)
 
     Screen {
-        Muted(stringResource(R.string.since, since.dayMonth()))
-        Text(stringResource(R.string.progress_title), style = MaterialTheme.typography.headlineLarge)
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(km(inPlan.sumOf { it.meters }), style = MaterialTheme.typography.displayLarge)
-            Muted(stringResource(R.string.km_run), Modifier.padding(start = 10.dp, bottom = 14.dp))
+        ScreenHeader(stringResource(R.string.since, since.dayMonth()), stringResource(R.string.progress_title))
+        Rule(strong = true)
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+            Figure(km(inPlan.sumOf { it.meters }), stringResource(R.string.km_run), Modifier.weight(1f))
+            if (!plan.isEmpty) {
+                // Out of the whole plan, so it reads well before the first workout is due.
+                Figure(stringResource(R.string.x_of_y, completed, plan.workouts.size), stringResource(R.string.completed), Modifier.weight(1f))
+            }
         }
+        Rule()
 
         if (!plan.isEmpty) {
-            SectionTitle(stringResource(R.string.km_per_week))
-            WeekChart(planned, done, current)
-            Row(Modifier.fillMaxWidth()) {
-                planned.indices.forEach {
-                    Text(if (planned.size <= 14 || it % 2 == 0) "${it + 1}" else "", Modifier.weight(1f), maxLines = 1, color = Line.Muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
-                }
-            }
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text("● " + stringResource(R.string.done_label), color = Line.Ok, style = MaterialTheme.typography.labelMedium)
-                Text("● " + stringResource(R.string.planned), color = Line.Rail, style = MaterialTheme.typography.labelMedium)
-            }
-
-            SectionTitle(stringResource(R.string.completed))
-            Text(stringResource(R.string.x_of_y, completed, due.size), style = MaterialTheme.typography.titleLarge)
+            Heading(stringResource(R.string.km_per_week))
+            WeekBars(planned, done, current)
         }
 
-        SectionTitle(stringResource(R.string.latest))
-        if (logged.isEmpty()) Muted(stringResource(R.string.no_logs))
+        Heading(stringResource(R.string.latest))
+        if (logged.isEmpty()) Muted(stringResource(R.string.no_logs), Modifier.padding(top = 10.dp))
         logged.take(10).forEach { (date, log) ->
             val workout = workouts[log.workoutId]
             val open = { if (log.startedAt != null) onActivity(log.workoutId) else onOpen(log.workoutId) }
@@ -75,8 +68,16 @@ fun ProgressScreen(state: UiState, onOpen: (String) -> Unit, onActivity: (String
                     Text("${clock(paceOf(log.meters, log.seconds))} /km", style = MaterialTheme.typography.titleMedium)
                 }
             }
-            HorizontalDivider(color = Line.Divider)
+            Rule()
         }
+    }
+}
+
+@Composable
+private fun Figure(value: String, label: String, modifier: Modifier) {
+    Column(modifier) {
+        Muted(label)
+        Text(value, style = MaterialTheme.typography.displayMedium)
     }
 }
 
@@ -85,25 +86,28 @@ fun dateOf(log: RunLog, workout: Workout?, moves: Map<String, LocalDate> = empty
     workout?.date ?: log.startedAt?.toLocalDate() ?: moves[log.workoutId]
         ?: runCatching { LocalDate.parse(log.workoutId.takeLast(10)) }.getOrNull()
 
+/** One bar per week: the planned distance behind, what was run on top. */
 @Composable
-private fun WeekChart(planned: List<Int>, done: List<Int>, current: Int) {
-    val description = planned.indices.joinToString(". ") { "S${it + 1}: ${km(done[it])} / ${km(planned[it])} km" }
-    Canvas(Modifier.fillMaxWidth().height(120.dp).semantics { contentDescription = description }) {
-        val max = maxOf(planned.max(), done.max(), 1).toFloat()
-        val step = size.width / planned.size
-        val pad = 10.dp.toPx()
-        fun point(i: Int, meters: Int) = Offset(step * (i + 0.5f), size.height - pad - (size.height - 2 * pad) * meters / max)
-
-        for (i in 1 until planned.size) {
-            drawLine(Line.Rail, point(i - 1, planned[i - 1]), point(i, planned[i]), 6.dp.toPx(), StrokeCap.Round)
-        }
-        planned.indices.forEach { drawCircle(Line.Text, 5.dp.toPx(), point(it, planned[it])) }
-        for (i in 1 until current) {
-            drawLine(Line.Ok, point(i - 1, done[i - 1]), point(i, done[i]), 6.dp.toPx(), StrokeCap.Round)
-        }
-        (0 until current).forEach {
-            drawCircle(Line.Text, 8.dp.toPx(), point(it, done[it]))
-            drawCircle(if (it == current - 1) Line.Now else Line.Ok, 6.dp.toPx(), point(it, done[it]))
+private fun WeekBars(planned: List<Int>, done: List<Int>, current: Int) {
+    val max = maxOf(planned.max(), done.max(), 1).toFloat()
+    Column(Modifier.padding(top = 8.dp)) {
+        planned.indices.forEach { i ->
+            val now = i == current - 1
+            val amount = if (done[i] > 0) "${km(done[i])} / ${km(planned[i])} km" else "${km(planned[i])} km"
+            Row(
+                Modifier.fillMaxWidth().height(30.dp).clearAndSetSemantics { contentDescription = "S${i + 1}: $amount" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${i + 1}", Modifier.width(28.dp), color = if (now) Line.Now else Line.Text,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Box(Modifier.weight(1f).height(16.dp)) {
+                    Box(Modifier.fillMaxWidth(planned[i] / max).fillMaxHeight().background(if (now) Line.Now else Line.Rail))
+                    if (done[i] > 0) Box(Modifier.fillMaxWidth(done[i] / max).height(8.dp).align(Alignment.CenterStart).background(Line.Text))
+                }
+                Text(amount, Modifier.widthIn(min = 76.dp).padding(start = 10.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }

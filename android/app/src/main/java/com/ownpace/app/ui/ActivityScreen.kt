@@ -25,8 +25,8 @@ fun ActivityScreen(log: RunLog, name: String, onBack: () -> Unit, onDelete: () -
     val average = paceOf(log.meters, log.seconds)
 
     Screen {
-        BackRow(log.startedAt?.toLocalDate()?.long().orEmpty(), onBack)
-        Text(name, style = MaterialTheme.typography.headlineLarge)
+        BackRow(onBack)
+        Title(name, log.startedAt?.toLocalDate()?.long())
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween) {
             Stat(km(log.meters), "km")
             Stat(clock(log.seconds), stringResource(R.string.time))
@@ -45,7 +45,7 @@ fun ActivityScreen(log: RunLog, name: String, onBack: () -> Unit, onDelete: () -
                 val pace = if (lap.meters > 0) paceOf(lap.meters, lap.seconds) else 0
                 // Fast lap: clearly quicker than the average pace.
                 val fast = lap.meters >= 200 && pace < average * 0.9
-                HorizontalDivider(color = Line.Divider)
+                Rule()
                 LapRow(
                     "${index + 1}", km2(lap.meters), clock(lap.seconds),
                     if (lap.meters >= 50) clock(pace) else "–", lap.heartRate?.toString() ?: "–",

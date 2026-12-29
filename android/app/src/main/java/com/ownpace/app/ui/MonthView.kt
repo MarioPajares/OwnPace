@@ -1,6 +1,6 @@
 package com.ownpace.app.ui
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -93,10 +93,8 @@ fun MonthView(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -> 
                 )
             }
         }
-        // Height follows the weeks of the visible month, to avoid blank rows.
-        val target = first.plusMonths(pager.targetPage.toLong())
-        val rows = (target.atDay(1).dayOfWeek.value - 1 + target.lengthOfMonth() + 6) / 7
-        HorizontalPager(pager, Modifier.fillMaxWidth().animateContentSize().height(48.dp * rows), verticalAlignment = Alignment.Top) { page ->
+        // Always room for six weeks, so the selected day's workout stays in the same place in every month.
+        HorizontalPager(pager, Modifier.fillMaxWidth().height(48.dp * 6), verticalAlignment = Alignment.Top) { page ->
             val shown = first.plusMonths(page.toLong())
             // Blanks up to the weekday on which the month starts.
             val blanks = shown.atDay(1).dayOfWeek.value - 1
@@ -125,12 +123,12 @@ fun MonthView(state: UiState, onOpen: (String) -> Unit, onActivity: (String) -> 
             }
         }
 
-        SectionTitle(selected.long())
+        Heading(selected.long(), top = 16.dp)
         val workout = plan.on(selected)
         val done = runs[selected].orEmpty()
         // The planned workout, unless it is already listed below as done.
         if (workout != null && done.none { it.workoutId == workout.id }) {
-            Entry(title(workout), shortLine(workout), null) { onOpen(workout.id) }
+            Entry(title(workout), "${km(workout.meters)} km · ${paceLine(workout)}", null) { onOpen(workout.id) }
         }
         done.sortedBy { it.startedAt }.forEach { log ->
             val own = workouts[log.workoutId]
@@ -156,9 +154,22 @@ private fun Day(date: LocalDate, mark: Mark?, isToday: Boolean, isSelected: Bool
             null -> null
         },
     ).joinToString(", ")
-    val shape = RoundedCornerShape(12.dp)
+    // The selected day is filled; race day is filled in the accent colour.
+    val race = mark == Mark.RACE
+    val background = when {
+        race -> Line.Now
+        isSelected -> Line.Text
+        else -> Color.Transparent
+    }
+    val color = when {
+        race -> Line.OnNow
+        isSelected -> Line.Bg
+        isToday -> Line.Now
+        else -> Line.Text
+    }
     Column(
-        modifier.height(48.dp).padding(1.dp).clip(shape)
+        modifier.height(48.dp).padding(1.dp).background(background)
+            .then(if (race && isSelected) Modifier.border(2.dp, Line.Text) else Modifier)
             .selectable(selected = isSelected, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = description
@@ -168,50 +179,30 @@ private fun Day(date: LocalDate, mark: Mark?, isToday: Boolean, isSelected: Bool
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        // The number leads; only the race gets a circle.
-        val race = mark == Mark.RACE
-        // The selected day is marked behind the number, without enclosing the dot.
-        val circle = when {
-            race && isSelected -> Modifier.background(Line.Now, CircleShape).border(2.dp, Line.Text, CircleShape)
-            race -> Modifier.background(Line.Now, CircleShape)
-            isSelected -> Modifier.background(Line.Divider, CircleShape)
-            else -> Modifier
+        Text("${date.dayOfMonth}", color = color, style = MaterialTheme.typography.titleMedium)
+        // The bar below says what happened; its space is always reserved so numbers do not jump.
+        val bar = when (mark) {
+            Mark.DONE -> Line.Ok
+            Mark.PLANNED -> Line.Now
+            Mark.MISSED -> Line.Rail
+            Mark.RACE, null -> Color.Transparent
         }
-        Box(Modifier.size(32.dp).then(circle), contentAlignment = Alignment.Center) {
-            val color = when {
-                race -> Line.Bg
-                isToday -> Line.Now
-                else -> Line.Text
-            }
-            // Overpass digits sit high in their line: move them down to centre them in the circle.
-            val style = MaterialTheme.typography.titleMedium
-            val drop = with(LocalDensity.current) { (style.fontSize * 0.11f).toDp() }
-            Text("${date.dayOfMonth}", Modifier.offset(y = drop), color = color, style = style)
-        }
-        Spacer(Modifier.height(2.dp))
-        // The dot below says what happened; its space is always reserved so numbers do not jump.
-        val dot = when (mark) {
-            Mark.DONE -> Modifier.background(Line.Ok, CircleShape)
-            Mark.PLANNED -> Modifier.border(1.5.dp, Line.Now, CircleShape)
-            Mark.MISSED -> Modifier.border(1.5.dp, Line.Rail, CircleShape)
-            Mark.RACE, null -> Modifier
-        }
-        Box(Modifier.size(7.dp).then(dot))
+        Box(Modifier.size(18.dp, 4.dp).background(bar))
     }
 }
 
 @Composable
 private fun Entry(name: String, detail: String, status: String?, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        shape = RoundedCornerShape(14.dp), color = Line.Raised, contentColor = Line.Text,
-    ) {
-        Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 14.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
-                Muted(detail)
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), color = Line.Bg, contentColor = Line.Text) {
+        Column {
+            Row(Modifier.heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 14.dp)) {
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    Muted(detail)
+                }
+                Text(status ?: "›", color = if (status != null) Line.Ok else Line.Muted, style = MaterialTheme.typography.labelMedium)
             }
-            Text(status ?: "›", color = if (status != null) Line.Ok else Line.Muted, style = MaterialTheme.typography.labelMedium)
+            Rule()
         }
     }
 }

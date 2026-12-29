@@ -1,42 +1,88 @@
 <resources>
+    <!-- App and navigation -->
     <string name="app_name">OwnPace</string>
-    <string name="no_plan">Todavía no tienes ningún plan.</string>
     <string name="tab_today">Hoy</string>
     <string name="tab_plan">Plan</string>
     <string name="tab_progress">Progreso</string>
+    <string name="settings">Ajustes</string>
     <string name="back">Atrás</string>
     <string name="cancel">Cancelar</string>
+    <string name="accept">Aceptar</string>
+
+    <!-- Dates -->
     <string name="week_letters">LMXJVSD</string>
+    <string name="pattern_long">EEEE d \'de\' MMMM</string>
+    <string name="pattern_day_month">d \'de\' MMMM</string>
     <string name="today">hoy</string>
     <string name="today_label">Hoy</string>
-    <string name="done">hecho</string>
-    <string name="done_label">Hecho</string>
-    <string name="planned">Previsto</string>
 
+    <!-- Today -->
     <string name="today_title">Entreno de hoy</string>
     <string name="date_and_week">%1$s, semana %2$d de %3$d</string>
     <string name="see_workout">Ver entreno</string>
     <string name="see_next">Ver el siguiente entreno</string>
-    <string name="rest_day">Día de descanso</string>
-    <string name="rest">Descanso</string>
-    <string name="plan_finished">Plan terminado</string>
+    <string name="todays_runs">Corrido hoy</string>
     <string name="next">Siguiente</string>
     <string name="next_line">%1$s: %2$s</string>
+    <string name="rest_day">Día de descanso</string>
+    <string name="rest">Descanso</string>
+    <string name="starts_on">Empieza el %1$s</string>
+    <string name="soon_title">Tu plan</string>
+    <string name="no_plan">Todavía no tienes ningún plan.</string>
+    <string name="plan_finished">Plan terminado</string>
     <string name="min_approx">min aprox.</string>
-    <string name="pace_intervals">/km en series</string>
     <string name="per_km">/km</string>
+    <string name="pace_intervals">/km en series</string>
+    <string name="done">hecho</string>
+    <string name="done_label">Hecho</string>
     <string name="done_result">Hecho: %1$s km en %2$s</string>
+    <string name="planned">Previsto</string>
 
-    <string name="easy_run">Easy run</string>
-    <string name="long_run">Long run</string>
+    <!-- Plan: weeks and month -->
+    <string name="plan_title">Tu plan</string>
+    <string name="race_on">Carrera: %1$s</string>
+    <string name="days_left">en %1$d días</string>
+    <string name="week_header">Semana %1$d: %2$s – %3$s</string>
+    <string name="week_progress">%1$s de %2$s km</string>
+    <string name="view_weeks">Semanas</string>
+    <string name="view_month">Mes</string>
+    <string name="previous_month">Mes anterior</string>
+    <string name="next_month">Mes siguiente</string>
+    <string name="month_summary">%1$s km en %2$d carreras</string>
+    <string name="copy_week">Copiar a la semana siguiente</string>
+    <string name="add_workout">Añadir entreno</string>
+    <string name="save_changes">Guardar cambios</string>
+    <string name="unsaved_changes">Cambios sin guardar</string>
+
+    <!-- Workout names -->
+    <string name="easy_run">Rodaje suave</string>
+    <string name="progression_run">Rodaje progresivo</string>
+    <string name="long_run">Tirada larga</string>
+    <string name="long_run_goal">Tirada larga a ritmo de carrera</string>
+    <string name="intervals_name">Series</string>
+    <string name="threshold_name">Umbral</string>
+    <string name="race_pace_name">Ritmo de carrera</string>
+    <string name="hills_title">Cuestas %1$d × %2$s</string>
     <string name="race">Carrera</string>
-    <string name="summary">%1$s km, unos %2$d min</string>
+    <string name="free_run">Carrera libre</string>
+    <string name="race_5k">5K</string>
+    <string name="race_10k">10K</string>
+    <string name="race_half">Media maratón</string>
+    <string name="race_marathon">Maratón</string>
+
+    <!-- Workout tags -->
     <string name="tag_easy">Suave</string>
     <string name="tag_speed">Velocidad</string>
-    <string name="tag_endurance">Fondo</string>
+    <string name="tag_endurance">Resistencia</string>
+    <string name="tag_hills">Cuestas</string>
+    <string name="tag_threshold">Umbral</string>
+    <string name="tag_race_pace">Ritmo de carrera</string>
     <string name="tag_race">Competición</string>
-    <string name="profile_description">Perfil de intensidad del entreno</string>
 
+    <!-- Workout detail -->
+    <string name="summary">%1$s km, unos %2$d min</string>
+    <string name="profile_description">Perfil de intensidad del entreno</string>
+    <string name="by_feel">por sensaciones</string>
     <string name="section_warmup">Calentamiento</string>
     <string name="section_main">Bloque principal</string>
     <string name="section_cooldown">Enfriamiento</string>
@@ -44,17 +90,43 @@
     <string name="step_easy">%1$s suaves</string>
     <string name="step_fast">%1$s fuertes</string>
     <string name="step_jog">%1$s de trote</string>
+    <string name="step_rest">%1$d s de descanso caminando</string>
+    <string name="step_uphill">%1$s de subida</string>
+    <string name="step_downhill">%1$s de bajada</string>
+    <string name="step_goal">%1$s a ritmo de carrera</string>
     <string name="step_race">%1$s a ritmo de carrera</string>
     <string name="mark_done">Marcar como hecho</string>
     <string name="edit_result">Editar resultado</string>
     <string name="move_day">Mover a otro día</string>
+    <string name="edit_workout">Editar entreno</string>
+    <string name="see_activity">Ver actividad</string>
 
-    <string name="plan_title">Tu plan</string>
-    <string name="race_on">Carrera: %1$s</string>
-    <string name="week_header">Semana %1$d: %2$s – %3$s</string>
-    <string name="week_progress">%1$s de %2$s km</string>
-    <string name="days_left">en %1$d días</string>
+    <!-- Workout description -->
+    <string name="description">Descripción</string>
+    <string name="copy">Copiar</string>
+    <string name="copied">Copiado</string>
+    <string name="desc_repeat">Repite %1$d veces:</string>
+    <string name="desc_warmup">%1$s de calentamiento a ritmo cómodo (%2$s /km)</string>
+    <string name="desc_cooldown">%1$s de enfriamiento a ritmo cómodo (%2$s /km)</string>
+    <string name="desc_easy">%1$s a ritmo cómodo (%2$s /km)</string>
+    <string name="desc_at">%1$s a %2$s /km</string>
+    <string name="desc_jog">%1$s de trote</string>
+    <string name="desc_rest">%1$d s de descanso caminando</string>
+    <string name="desc_uphill">%1$s de subida, por sensaciones</string>
+    <string name="desc_downhill">%1$s de bajada, por sensaciones</string>
 
+    <!-- Edit a workout -->
+    <string name="reps_label">Repeticiones</string>
+    <string name="rep_meters_label">Distancia de cada repetición (m)</string>
+    <string name="rest_label">Descanso entre repeticiones (s)</string>
+    <string name="target_pace">Ritmo objetivo</string>
+    <string name="finish_label">Km finales a ritmo de carrera (0 = ninguno)</string>
+    <string name="warmup_label">Calentamiento (km)</string>
+    <string name="cooldown_label">Enfriamiento (km)</string>
+    <string name="pace_error">Escribe un ritmo como 5:15</string>
+    <string name="delete_workout">Borrar entreno</string>
+
+    <!-- Log a result -->
     <string name="how_was_it">¿Cómo ha ido?</string>
     <string name="distance_label">Distancia (km)</string>
     <string name="distance_error">Escribe una distancia, por ejemplo 10,7</string>
@@ -74,17 +146,7 @@
     <string name="delete_result">Borrar resultado</string>
     <string name="delete_confirm">El entreno volverá a quedar pendiente. No se puede deshacer.</string>
 
-    <string name="progress_title">Progreso</string>
-    <string name="since">Desde el %1$s</string>
-    <string name="km_run">km recorridos</string>
-    <string name="km_per_week">Kilómetros por semana</string>
-    <string name="completed">Entrenos completados</string>
-    <string name="x_of_y">%1$d de %2$d</string>
-    <string name="latest">Últimos entrenos</string>
-    <string name="no_logs">Todavía no has anotado ningún entreno.</string>
-
-    <string name="free_run">Free run</string>
-    <string name="see_activity">Ver actividad</string>
+    <!-- Imported activity -->
     <string name="time">Tiempo</string>
     <string name="avg_hr">pulso medio</string>
     <string name="max_hr">pulso máximo</string>
@@ -94,6 +156,78 @@
     <string name="delete_activity">Borrar actividad</string>
     <string name="delete_activity_confirm">Se borrará de la app.</string>
 
+    <!-- Progress -->
+    <string name="progress_title">Progreso</string>
+    <string name="since">Desde el %1$s</string>
+    <string name="km_run">km recorridos</string>
+    <string name="km_per_week">Kilómetros por semana</string>
+    <string name="completed">Entrenos completados</string>
+    <string name="x_of_y">%1$d de %2$d</string>
+    <string name="latest">Últimos entrenos</string>
+    <string name="no_logs">Todavía no has anotado ningún entreno.</string>
+
+    <!-- New or changed plan: steps -->
+    <string name="new_plan">Nuevo plan</string>
+    <string name="create_plan">Crear plan</string>
+    <string name="step_of">Paso %1$d de %2$d</string>
+    <string name="next_step">Siguiente</string>
+    <string name="replaces_plan">Sustituirá a tu plan actual.</string>
+    <string name="changes_from_today">Los entrenos pendientes cambiarán desde hoy</string>
+
+    <!-- Step 1: the race -->
+    <string name="target_race">Tu carrera</string>
+    <string name="race_name">Nombre de la carrera</string>
+    <string name="date_unconfirmed">Fecha por confirmar</string>
+    <string name="search_failed">No se ha podido buscar la carrera.</string>
+    <string name="no_races">No se ha encontrado ninguna carrera.</string>
+    <string name="climb">+%1$d m</string>
+    <string name="heights_range">Entre %1$d y %2$d m de altitud</string>
+    <string name="race_source">Fuente: Run My Pace</string>
+    <string name="terrain">Desnivel</string>
+    <string name="terrain_flat">Llano</string>
+    <string name="terrain_moderate">Medio</string>
+    <string name="terrain_hilly">Alto</string>
+    <string name="race_day">Día de la carrera</string>
+    <string name="training_start">Inicio del entrenamiento</string>
+    <string name="choose_date">Elegir fecha</string>
+    <string name="start_after_race">El entrenamiento tiene que empezar antes de la carrera</string>
+    <string name="too_soon">Necesitas al menos %1$d semanas para esta distancia.</string>
+
+    <!-- Step 2: recent result -->
+    <string name="recent_result">Tu marca reciente</string>
+    <string name="time_sentence">Ahora mismo puedo hacer %1$s en %2$s</string>
+    <string name="result_error">Revisa el tiempo: no encaja con esta distancia</string>
+
+    <!-- Step 3: training -->
+    <string name="your_training">Tu entrenamiento</string>
+    <string name="weekly_km">Km que corres por semana (opcional)</string>
+    <string name="longest_km">Tirada más larga, km (opcional)</string>
+    <string name="has_goal">Tengo un tiempo objetivo</string>
+    <string name="goal_too_fast">Objetivo muy exigente: lo más realista es %1$s</string>
+    <string name="can_aim_for">Puedes aspirar a más: %1$s con este plan</string>
+    <string name="injured">Tengo alguna lesión o molestia</string>
+
+    <!-- Step 4: days -->
+    <string name="your_days">Tus días</string>
+    <string name="days_per_week">días por semana</string>
+    <string name="fewer_days">Un día menos</string>
+    <string name="more_days">Un día más</string>
+    <string name="running_days">¿Qué días puedes correr?</string>
+    <string name="days_error">Elige al menos %1$d días</string>
+    <string name="long_run_day">Día de la tirada larga</string>
+
+    <!-- Settings -->
+    <string name="settings_plan">Plan</string>
+    <string name="no_active_plan">Sin plan activo</string>
+    <string name="modify_plan">Modificar plan</string>
+    <string name="cancel_plan">Cancelar plan</string>
+    <string name="cancel_plan_confirm">Se quitarán los entrenos pendientes, también de Intervals.icu. Lo que ya has corrido se conserva.</string>
+    <string name="keep_plan">Mantener plan</string>
+    <string name="settings_watch">Reloj</string>
+    <string name="pending_count">%1$d pendientes</string>
+    <string name="not_connected">Sin conectar</string>
+
+    <!-- Watch: send to COROS -->
     <string name="send_coros">Enviar a COROS</string>
     <string name="coros_help">Los entrenos pendientes del plan se suben a Intervals.icu, que va pasando a COROS los de los próximos días.\n\nAntes, en Intervals.icu:\n1. En Ajustes, conecta COROS y marca "Upload planned workouts".\n2. Indica tu ritmo umbral de carrera.\n3. En Ajustes, Developer Settings, copia tu API key.</string>
     <string name="key_label">API key de Intervals.icu</string>
@@ -103,131 +237,64 @@
     <string name="send">Enviar</string>
     <string name="sending">Enviando…</string>
     <string name="sent">Enviados a Intervals.icu: %1$d. COROS puede tardar unos minutos.</string>
-    <string name="bad_key">Intervals.icu no acepta la clave. Revísala.</string>
-    <string name="offline">No se ha podido conectar. Revisa tu conexión.</string>
-    <string name="send_error">Intervals.icu ha respondido con un error (%1$s).</string>
-    <string name="cue_easy">Suave</string>
-    <string name="cue_fast">Fuerte</string>
-    <string name="cue_jog">Trote</string>
-    <string name="cue_race">Carrera</string>
-
-    <string name="soon_title">Tu plan</string>
-    <string name="starts_on">Empieza el %1$s</string>
-    <string name="intervals_name">Intervals</string>
-    <string name="threshold_name">Threshold</string>
-    <string name="by_feel">por sensaciones</string>
-    <string name="tag_hills">Cuestas</string>
-    <string name="tag_threshold">Umbral</string>
-    <string name="step_uphill">%1$s de subida</string>
-    <string name="step_downhill">%1$s de bajada</string>
-    <string name="cue_threshold">Umbral</string>
-    <string name="cue_uphill">Subida</string>
-    <string name="cue_downhill">Bajada</string>
-    <string name="pattern_long">EEEE d \'de\' MMMM</string>
-    <string name="pattern_day_month">d \'de\' MMMM</string>
-    <string name="description">Descripción</string>
-    <string name="copy">Copiar</string>
-    <string name="copied">Copiado</string>
-    <string name="desc_repeat">Repeat the following %1$dx:</string>
-    <string name="desc_warmup">%1$s warm-up at a conversational pace (%2$s /km)</string>
-    <string name="desc_cooldown">%1$s cool-down at a conversational pace (%2$s /km)</string>
-    <string name="desc_easy">%1$s at a conversational pace (%2$s /km)</string>
-    <string name="desc_at">%1$s at %2$s /km</string>
-    <string name="cue_rest">Descanso</string>
-    <string name="step_rest">%1$d s de descanso caminando</string>
-    <string name="save_changes">Guardar cambios</string>
-    <string name="unsaved_changes">Cambios sin guardar</string>
-    <string name="desc_jog">%1$s jog</string>
-    <string name="desc_rest">%1$d s walking rest</string>
-    <string name="desc_uphill">%1$s uphill, by feel</string>
-    <string name="desc_downhill">%1$s downhill, by feel</string>
     <string name="coros_updating">Actualizando COROS…</string>
     <string name="coros_updated">Cambios enviados a COROS. Pueden tardar unos minutos.</string>
     <string name="coros_not_connected">COROS no se ha actualizado: guarda tu clave en «Enviar a COROS».</string>
     <string name="coros_failed">No se ha actualizado COROS. %1$s Reinténtalo en «Enviar a COROS».</string>
-    <string name="import_runs">Traer datos</string>
+    <string name="bad_key">Intervals.icu no acepta la clave. Revísala.</string>
+    <string name="offline">No se ha podido conectar. Revisa tu conexión.</string>
+    <string name="send_error">Intervals.icu ha respondido con un error (%1$s).</string>
+
+    <!-- Watch: import runs -->
+    <string name="import_runs">Importar carreras</string>
     <string name="importing">Buscando carreras…</string>
     <string name="imported">Carreras nuevas: %1$d</string>
     <string name="import_none">No hay carreras nuevas.</string>
     <string name="import_no_key">Guarda primero tu clave en «Enviar a COROS».</string>
-    <string name="todays_runs">Corrido hoy</string>
-    <string name="view_weeks">Semanas</string>
-    <string name="view_month">Mes</string>
-    <string name="previous_month">Mes anterior</string>
-    <string name="next_month">Mes siguiente</string>
-    <string name="month_summary">%1$s km en %2$d carreras</string>
-    <string name="settings">Ajustes</string>
-    <string name="cancel_plan">Cancelar plan</string>
-    <string name="cancel_plan_confirm">Se quitarán los entrenos pendientes, también de Intervals.icu. Lo que ya has corrido se conserva.</string>
-    <string name="keep_plan">Mantener plan</string>
-    <string name="long_run_goal">Tirada larga a ritmo de carrera</string>
-    <string name="race_pace_name">Ritmo de carrera</string>
-    <string name="tag_race_pace">Ritmo de carrera</string>
+
+    <!-- Step names on the watch -->
+    <string name="cue_easy">Suave</string>
+    <string name="cue_fast">Fuerte</string>
+    <string name="cue_jog">Trote</string>
+    <string name="cue_rest">Descanso</string>
+    <string name="cue_threshold">Umbral</string>
     <string name="cue_goal">Ritmo de carrera</string>
-    <string name="step_goal">%1$s a ritmo de carrera</string>
-    <string name="hills_title">Cuestas %1$d × %2$s</string>
-    <string name="race_5k">5K</string>
-    <string name="race_10k">10K</string>
-    <string name="race_half">Media maratón</string>
-    <string name="race_marathon">Maratón</string>
-    <string name="new_plan">Nuevo plan</string>
-    <string name="create_plan">Crear plan</string>
-    <string name="replaces_plan">Sustituye a tu plan actual.</string>
-    <string name="recent_result">Tu marca reciente</string>
-    <string name="result_error">Ese tiempo no parece real para esta distancia</string>
-    <string name="too_soon">Necesitas al menos %1$d semanas para esta distancia.</string>
-    <string name="accept">Aceptar</string>
-    <string name="pace_error">Escribe un ritmo como 5:15</string>
-    <string name="add_workout">Añadir entreno</string>
-    <string name="edit_workout">Editar entreno</string>
-    <string name="delete_workout">Borrar entreno</string>
-    <string name="reps_label">Repeticiones</string>
-    <string name="rep_meters_label">Distancia de cada repetición (m)</string>
-    <string name="rest_label">Descanso entre repeticiones (s)</string>
-    <string name="target_pace">Ritmo objetivo</string>
-    <string name="finish_label">Últimos km a ritmo de carrera (0 si ninguno)</string>
-    <string name="warmup_label">Calentamiento (km)</string>
-    <string name="cooldown_label">Enfriamiento (km)</string>
-    <string name="copy_week">Copiar a la semana siguiente</string>
-    <string name="step_of">Paso %1$d de %2$d</string>
-    <string name="next_step">Siguiente</string>
-    <string name="race_source">Fuente: Run My Pace</string>
-    <string name="climb">+%1$d m</string>
-    <string name="heights_range">Entre %1$d y %2$d m de altitud</string>
-    <string name="race_name">Nombre de la carrera</string>
-    <string name="search_failed">No se ha podido buscar.</string>
-    <string name="no_races">Sin resultados.</string>
-    <string name="your_days">Tus días</string>
-    <string name="running_days">¿Qué días puedes?</string>
-    <string name="long_run_day">Día de la tirada larga</string>
-    <string name="days_error">Elige al menos %1$d días</string>
-    <string name="your_training">Tu entrenamiento</string>
-    <string name="weekly_km">Kilómetros por semana (opcional)</string>
-    <string name="longest_km">Tirada más larga reciente en km (opcional)</string>
-    <string name="injured">Lesión o molestias recientes</string>
-    <string name="terrain">Desnivel</string>
-    <string name="terrain_flat">Llano</string>
-    <string name="terrain_moderate">Medio</string>
-    <string name="terrain_hilly">Elevado</string>
-    <string name="race_day">Día de la carrera</string>
-    <string name="training_start">Empiezo a entrenar el</string>
-    <string name="start_after_race">El entrenamiento tiene que empezar antes de la carrera</string>
-    <string name="target_race">Tu carrera</string>
-    <string name="choose_date">Elegir fecha</string>
-    <string name="date_unconfirmed">Fecha por confirmar</string>
-    <string name="progression_run">Rodaje con final rápido</string>
-    <string name="goal_too_fast">El tiempo más realista para esta carrera es %1$s</string>
-    <string name="can_aim_for">Con este plan puedes aspirar a %1$s</string>
-    <string name="time_sentence">Ahora puedo correr %1$s en %2$s</string>
-    <string name="has_goal">Tengo un tiempo objetivo</string>
-    <string name="days_per_week">días por semana</string>
-    <string name="fewer_days">Un día menos</string>
-    <string name="more_days">Un día más</string>
-    <string name="settings_plan">Plan</string>
-    <string name="settings_watch">Reloj</string>
-    <string name="not_connected">Sin conectar</string>
-    <string name="pending_count">%1$d pendientes</string>
-    <string name="no_active_plan">Sin plan activo</string>
-    <string name="modify_plan">Modificar plan</string>
-    <string name="changes_from_today">Cambia tus entrenos pendientes desde hoy</string>
+    <string name="cue_uphill">Subida</string>
+    <string name="cue_downhill">Bajada</string>
+    <string name="cue_race">Carrera</string>
+
+    <!-- Redesign -->
+    <string name="see_first">Ver el primer entreno</string>
+    <string name="week_number">Semana %1$d</string>
+    <string name="distance">Distancia</string>
+    <string name="pace">Ritmo</string>
+    <string name="duration_approx">Duración aprox.</string>
+    <string name="copy_description">Copiar descripción</string>
+    <string name="appearance">Apariencia</string>
+    <string name="appearance_auto">Automática</string>
+    <string name="appearance_light">Clara</string>
+    <string name="appearance_dark">Oscura</string>
+    <string name="in_intervals">En Intervals.icu</string>
+    <string name="coros_step_1">En Ajustes, conecta COROS y marca «Upload planned workouts»</string>
+    <string name="coros_step_2">Pon tu ritmo umbral de carrera</string>
+    <string name="coros_step_3">En Developer Settings, copia tu API key</string>
+    <string name="to_send_title">Se enviarán</string>
+    <string name="unit_hours">horas</string>
+    <string name="unit_minutes">minutos</string>
+    <string name="unit_seconds">segundos</string>
+    <string name="pace_at">Tu ritmo en %1$s</string>
+    <string name="step_short">%1$d de %2$d</string>
+    <string name="check_value">Revisa este dato</string>
+    <plurals name="days_to_race">
+        <item quantity="one">día para la carrera</item>
+        <item quantity="other">días para la carrera</item>
+    </plurals>
+    <plurals name="plan_weeks">
+        <item quantity="one">plan de %1$d semana</item>
+        <item quantity="other">plan de %1$d semanas</item>
+    </plurals>
+    <plurals name="workout_count">
+        <item quantity="one">%1$d entreno</item>
+        <item quantity="other">%1$d entrenos</item>
+    </plurals>
 </resources>

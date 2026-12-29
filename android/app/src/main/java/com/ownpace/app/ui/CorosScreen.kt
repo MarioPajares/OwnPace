@@ -1,5 +1,13 @@
 package com.ownpace.app.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,10 +43,19 @@ fun CorosScreen(state: UiState, onBack: () -> Unit, viewModel: CorosViewModel = 
             }
         }
     }) {
-        BackRow(stringResource(R.string.back), onBack)
-        Text(stringResource(R.string.send_coros), style = MaterialTheme.typography.headlineLarge)
+        BackRow(onBack)
+        Title(stringResource(R.string.send_coros))
         // Only needed to connect for the first time.
-        if (!hasKey) Muted(stringResource(R.string.coros_help))
+        if (!hasKey) {
+            Heading(stringResource(R.string.in_intervals), top = 0.dp)
+            listOf(R.string.coros_step_1, R.string.coros_step_2, R.string.coros_step_3).forEachIndexed { index, step ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${index + 1}", Modifier.width(30.dp), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(step))
+                }
+                Rule()
+            }
+        }
 
         val message = when (status) {
             SendState.Idle, SendState.Sending, SendState.NoKey -> null
@@ -50,23 +67,31 @@ fun CorosScreen(state: UiState, onBack: () -> Unit, viewModel: CorosViewModel = 
         message?.let { (text, color) -> Text(text, Modifier.padding(top = 12.dp), color = color) }
 
         if (!viewModel.keyFromFile) {
-            OutlinedTextField(
+            LineField(
                 key, { key = it },
-                Modifier.fillMaxWidth().padding(top = 12.dp),
-                label = { Text(stringResource(if (hasKey) R.string.key_saved else R.string.key_label)) },
-                singleLine = true,
+                stringResource(if (hasKey) R.string.key_saved else R.string.key_label),
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-                shape = RoundedCornerShape(12.dp),
             )
             if (hasKey) {
                 TextButton(onClick = viewModel::forget) { Text(stringResource(R.string.forget_key)) }
             }
         }
 
-        SectionTitle(stringResource(R.string.to_send, pending.size))
-        pending.forEach {
-            Text("${it.date.format("EEE d MMM")}: ${title(it)}", Modifier.padding(vertical = 4.dp))
+        Heading(stringResource(R.string.to_send_title), pluralStringResource(R.plurals.workout_count, pending.size, pending.size))
+        var open by rememberSaveable { mutableIntStateOf(0) }
+        // By week, so weeks of plan do not turn into one endless list.
+        pending.groupBy { it.week }.toSortedMap().forEach { (week, workouts) ->
+            val from = data.plan.weekStart(week)
+            val range = "${from.format("d MMM")} – ${from.plusDays(6).format("d MMM")}"
+            LinkRow(
+                stringResource(R.string.week_number, week) + " · " + range,
+                { open = if (open == week) 0 else week },
+                detail = pluralStringResource(R.plurals.workout_count, workouts.size, workouts.size),
+            )
+            if (open == week) {
+                workouts.forEach { Text("${it.date.format("EEE d")}: ${title(it)}", Modifier.padding(vertical = 6.dp)) }
+            }
         }
     }
 }

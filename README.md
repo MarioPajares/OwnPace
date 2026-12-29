@@ -36,4 +36,4 @@ The real file is git-ignored. The key is embedded in the APK you build, so do no
 
 ## License
 
-MIT. The Overpass font is under the SIL Open Font License (`android/licenses`).
+MIT. The Barlow fonts are under the SIL Open Font License (`android/licenses`).

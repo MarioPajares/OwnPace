@@ -1,5 +1,8 @@
 package com.ownpace.app.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -50,65 +53,59 @@ fun SettingsScreen(
         )
     }
 
-    Screen {
-        BackRow(stringResource(R.string.back), onBack)
-        Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineLarge)
+    val context = LocalContext.current
 
-        SectionTitle(stringResource(R.string.settings_plan))
-        Group {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                if (plan.isEmpty) {
-                    Muted(stringResource(R.string.no_active_plan))
-                } else {
-                    Text(
-                        plan.name.ifBlank { stringResource(R.string.soon_title) },
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    race?.let { Muted(it.date.long()) }
+    Screen(actions = {
+        if (!plan.isEmpty) {
+            TextButton(onClick = { confirming = true }, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                Text(stringResource(R.string.cancel_plan), color = Line.Error)
+            }
+        }
+    }) {
+        BackRow(onBack)
+        Title(stringResource(R.string.settings))
+
+        Heading(stringResource(R.string.settings_plan), top = 4.dp)
+        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+            if (plan.isEmpty) {
+                Muted(stringResource(R.string.no_active_plan))
+            } else {
+                Text(plan.name.ifBlank { stringResource(R.string.soon_title) }, style = MaterialTheme.typography.titleLarge)
+                race?.let {
+                    Muted("${it.date.long()} · " + pluralStringResource(R.plurals.plan_weeks, plan.weeks, plan.weeks))
                 }
             }
-            HorizontalDivider(color = Line.Divider)
-            // Only a plan with a race still ahead can be changed.
-            if (race != null && race.date > today) {
-                SettingsRow(stringResource(R.string.modify_plan), onModifyPlan)
-                HorizontalDivider(color = Line.Divider)
-            }
-            SettingsRow(stringResource(R.string.new_plan), onNewPlan)
-            if (!plan.isEmpty) {
-                HorizontalDivider(color = Line.Divider)
-                SettingsRow(stringResource(R.string.cancel_plan), { confirming = true }, color = Line.Error)
-            }
         }
+        Rule()
+        // Only a plan with a race still ahead can be changed.
+        if (race != null && race.date > today) LinkRow(stringResource(R.string.modify_plan), onModifyPlan)
+        LinkRow(stringResource(R.string.new_plan), onNewPlan)
 
-        SectionTitle(stringResource(R.string.settings_watch))
-        Group {
-            SettingsRow(
-                stringResource(R.string.send_coros), onSend,
-                detail = if (hasKey) {
-                    stringResource(R.string.pending_count, workoutsToSend(data, today).size)
-                } else {
-                    stringResource(R.string.not_connected)
-                },
-            )
-            HorizontalDivider(color = Line.Divider)
-            SettingsRow(stringResource(R.string.import_runs), onImport)
+        Heading(stringResource(R.string.settings_watch))
+        LinkRow(
+            stringResource(R.string.send_coros), onSend,
+            detail = if (hasKey) {
+                stringResource(R.string.pending_count, workoutsToSend(data, today).size)
+            } else {
+                stringResource(R.string.not_connected)
+            },
+        )
+        LinkRow(stringResource(R.string.import_runs), onImport)
+
+        Heading(stringResource(R.string.appearance))
+        Box(Modifier.padding(top = 12.dp)) {
+            val names = Appearance.entries.associateWith {
+                stringResource(
+                    when (it) {
+                        Appearance.AUTO -> R.string.appearance_auto
+                        Appearance.LIGHT -> R.string.appearance_light
+                        Appearance.DARK -> R.string.appearance_dark
+                    },
+                )
+            }
+            Choice(Appearance.entries, AppearanceStore.chosen, { names.getValue(it) }, { names.getValue(it) }, {
+                AppearanceStore.choose(context, it)
+            })
         }
-    }
-}
-
-@Composable
-private fun Group(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Line.Raised), content = content)
-
-@Composable
-private fun SettingsRow(label: String, onClick: () -> Unit, detail: String? = null, color: Color = Line.Text) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(label, Modifier.weight(1f), color = color, style = MaterialTheme.typography.bodyLarge)
-        detail?.let { Muted(it) }
-        Icon(painterResource(R.drawable.ic_next), contentDescription = null, tint = Line.Rail)
     }
 }

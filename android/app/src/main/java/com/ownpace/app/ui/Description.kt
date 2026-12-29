@@ -1,5 +1,6 @@
 package com.ownpace.app.ui
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +33,7 @@ private fun description(workout: Workout): String {
 
 @Composable
 private fun stepLine(step: Step): String {
-    val distance = englishDistance(step.meters)
+    val distance = distance(step.meters)
     val range = "${clock(step.fastest)}–${clock(step.slowest)}"
     return when (step.type) {
         StepType.WARMUP -> stringResource(R.string.desc_warmup, distance, range)
@@ -47,17 +48,14 @@ private fun stepLine(step: Step): String {
     }
 }
 
+/** Copies the workout as plain text; the screen already lists its steps. */
 @Composable
-fun Description(workout: Workout) {
+fun CopyDescription(workout: Workout) {
     val text = description(workout)
     val clipboard = LocalClipboardManager.current
     var copied by remember(text) { mutableStateOf(false) }
 
-    SectionTitle(stringResource(R.string.description))
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Line.Raised).padding(14.dp)) {
-        SelectionContainer { Text(text) }
-        TextButton(onClick = { clipboard.setText(AnnotatedString(text)); copied = true }, Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text(stringResource(if (copied) R.string.copied else R.string.copy))
-        }
+    TextButton(onClick = { clipboard.setText(AnnotatedString(text)); copied = true }, contentPadding = PaddingValues(0.dp)) {
+        Text(stringResource(if (copied) R.string.copied else R.string.copy_description), style = MaterialTheme.typography.labelMedium)
     }
 }

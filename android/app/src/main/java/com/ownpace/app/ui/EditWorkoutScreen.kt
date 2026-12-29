@@ -1,5 +1,17 @@
 package com.ownpace.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import com.ownpace.app.domain.clockFromDigits
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,11 +45,8 @@ fun EditWorkoutScreen(plan: Plan, date: LocalDate, onBack: () -> Unit, onSave: (
     var tried by rememberSaveable { mutableStateOf(false) }
 
     Screen(actions = {}) {
-        BackRow(date.long(), onBack)
-        Text(
-            stringResource(if (existing == null) R.string.add_workout else R.string.edit_workout),
-            style = MaterialTheme.typography.headlineLarge,
-        )
+        BackRow(onBack)
+        Title(stringResource(if (existing == null) R.string.add_workout else R.string.edit_workout), date.long())
         KindChoice(kind) { kind = it }
 
         // The fields start over when the type changes.
@@ -48,7 +57,7 @@ fun EditWorkoutScreen(plan: Plan, date: LocalDate, onBack: () -> Unit, onSave: (
             var reps by rememberSaveable { mutableStateOf("${start.reps}") }
             var repMeters by rememberSaveable { mutableStateOf("${start.meters}") }
             var rest by rememberSaveable { mutableStateOf("${start.restSeconds}") }
-            var pace by rememberSaveable { mutableStateOf(clock(start.pace)) }
+            var pace by rememberSaveable { mutableStateOf(paceDigits(start.pace)) }
             var finish by rememberSaveable { mutableStateOf(km(start.finishMeters)) }
             var warmup by rememberSaveable { mutableStateOf(km(start.warmupMeters)) }
             var cooldown by rememberSaveable { mutableStateOf(km(start.cooldownMeters)) }
@@ -60,7 +69,7 @@ fun EditWorkoutScreen(plan: Plan, date: LocalDate, onBack: () -> Unit, onSave: (
             val count = if (repeated) reps.toIntOrNull()?.takeIf { it in 1..40 } else 1
             val restSeconds = if (repeated && kind != Kind.HILLS) rest.toIntOrNull()?.takeIf { it in 0..900 } else 0
             // Hills are run by effort.
-            val target = if (kind == Kind.HILLS) start.pace else parsePace(pace)
+            val target = if (kind == Kind.HILLS) start.pace else parsePace(clockFromDigits(pace))
             val finishMeters = if (kind == Kind.LONG || kind == Kind.EASY) optionalKm(finish)?.takeIf { meters == null || it < meters } else 0
             val warmupMeters = if (repeated) optionalKm(warmup) else 0
             val cooldownMeters = if (repeated) optionalKm(cooldown) else 0
@@ -101,17 +110,28 @@ fun EditWorkoutScreen(plan: Plan, date: LocalDate, onBack: () -> Unit, onSave: (
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The types of workout in a grid of three. */
 @Composable
 private fun KindChoice(selected: Kind, onSelect: (Kind) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Kind.entries.filter { it != Kind.RACE }.forEach {
-            FilterChip(
-                selected = it == selected,
-                onClick = { onSelect(it) },
-                label = { Text(if (it == Kind.LONG) stringResource(R.string.long_run) else kindName(it)) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Kind.entries.filter { it != Kind.RACE }.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach {
+                    val chosen = it == selected
+                    Box(
+                        Modifier.weight(1f).height(52.dp).border(2.dp, Line.Text)
+                            .background(if (chosen) Line.Text else Line.Bg)
+                            .selectable(selected = chosen, role = Role.RadioButton) { onSelect(it) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            if (it == Kind.LONG) stringResource(R.string.long_run) else kindName(it),
+                            color = if (chosen) Line.Bg else Line.Text, textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -122,13 +142,12 @@ private fun kindName(kind: Kind) = if (kind == Kind.INTERVALS) stringResource(R.
 
 @Composable
 private fun NumberField(value: String, onChange: (String) -> Unit, label: Int, error: Boolean) {
-    OutlinedTextField(
-        value, onChange,
-        Modifier.fillMaxWidth().padding(top = 4.dp),
-        label = { Text(stringResource(label)) },
+    LineField(
+        value, onChange, stringResource(label),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        singleLine = true,
-        isError = error,
-        shape = RoundedCornerShape(12.dp),
+        error = if (error) stringResource(R.string.check_value) else null,
     )
 }
+
+/** A pace as the digits its field keeps: 364 s is "604". */
+private fun paceDigits(seconds: Int): String = clock(seconds).filter(Char::isDigit)

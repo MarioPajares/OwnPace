@@ -1,6 +1,10 @@
 package com.ownpace.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -83,20 +87,28 @@ fun App(viewModel: AppViewModel = viewModel()) {
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (tabs.any { it.route == route }) {
-                NavigationBar(containerColor = Line.Bg) {
-                    tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = route == tab.route,
-                            onClick = {
-                                nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                            label = { Text(stringResource(tab.label)) },
-                        )
+                Column(Modifier.background(Line.Bg).navigationBarsPadding()) {
+                    Rule()
+                    Row(Modifier.fillMaxWidth().selectableGroup()) {
+                        tabs.forEach { tab ->
+                            val chosen = route == tab.route
+                            val color = if (chosen) Line.Text else Line.Muted
+                            Column(
+                                Modifier.weight(1f).selectable(selected = chosen, role = Role.Tab) {
+                                    nav.navigate(tab.route) {
+                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }.heightIn(min = 64.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                // The open tab is marked with a bar on top, not only by its colour.
+                                Box(Modifier.fillMaxWidth().height(4.dp).background(if (chosen) Line.Now else Line.Bg))
+                                Icon(painterResource(tab.icon), contentDescription = null, Modifier.padding(top = 8.dp), tint = color)
+                                Text(stringResource(tab.label), color = color, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
                     }
                 }
             }
@@ -194,7 +206,7 @@ fun App(viewModel: AppViewModel = viewModel()) {
             if (tabs.any { it.route == route }) {
                 IconButton(
                     onClick = { nav.navigate("settings") },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 8.dp),
                 ) {
                     Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
                 }
