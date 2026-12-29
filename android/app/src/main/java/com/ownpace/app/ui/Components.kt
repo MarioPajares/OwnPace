@@ -31,12 +31,13 @@ fun LocalDate.long(): String = format(stringResource(R.string.pattern_long)).rep
 @Composable
 fun LocalDate.dayMonth(): String = format(stringResource(R.string.pattern_day_month))
 
-/** Scrollable content with the actions pinned to the bottom. */
+/** Scrollable content with the actions pinned to the bottom; they step aside while the keyboard is up. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Screen(actions: @Composable ColumnScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 4.dp), content = content)
-        actions()
+        if (!WindowInsets.isImeVisible) actions()
     }
 }
 
@@ -59,11 +60,31 @@ fun SectionTitle(text: String) =
     Text(text, Modifier.padding(top = 12.dp, bottom = 4.dp), color = Line.Muted, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit) {
-    Button(onClick, Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 52.dp), shape = RoundedCornerShape(12.dp)) {
-        Text(text, style = MaterialTheme.typography.labelLarge)
-    }
+fun PrimaryButton(text: String, onClick: () -> Unit) = PrimaryButton(text, true, onClick)
+
+@Composable
+fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick,
+        Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 54.dp),
+        enabled = enabled,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(disabledContainerColor = Line.Raised, disabledContentColor = Line.Rail),
+    ) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
+
+/** Filled, borderless text fields for forms. */
+@Composable
+fun fieldColors() = TextFieldDefaults.colors(
+    focusedContainerColor = Line.Raised,
+    unfocusedContainerColor = Line.Raised,
+    errorContainerColor = Line.Raised,
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    errorIndicatorColor = Line.Error,
+)
+
+val FieldShape = RoundedCornerShape(16.dp)
 
 @Composable
 fun KindTag(kind: Kind) {

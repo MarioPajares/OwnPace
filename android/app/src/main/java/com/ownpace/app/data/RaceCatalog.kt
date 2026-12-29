@@ -15,7 +15,8 @@ data class CatalogRace(
     val slug: String,
     val name: String,
     val city: String,
-    val date: LocalDate,
+    /** Null while the organiser has not confirmed the next edition. */
+    val date: LocalDate?,
     val climbMeters: Int?,
     val url: String,
 )
@@ -31,19 +32,12 @@ data class CourseProfile(
  * No key is needed; only the search text and the chosen race leave the phone.
  */
 object RaceCatalog {
-    suspend fun search(query: String, half: Boolean): List<CatalogRace> {
-        suspend fun ask(text: String) = parseRaces(
-            call(
-                "search_races",
-                JSONObject().put("query", text).put("distance", if (half) "half-marathon" else "marathon"),
-            ),
-        )
-        // The catalogue does not know sponsor names, so those races are fetched by their city.
-        val known = officialMatches(query).flatMap { match -> ask(match.catalogQuery).filter { it.slug == match.slug } }
-        return (known + ask(query))
-            .distinctBy { it.slug }
-            .map { race -> officialName(race.slug)?.let { race.copy(name = it) } ?: race }
-    }
+    suspend fun search(query: String, half: Boolean): List<CatalogRace> = parseRaces(
+        call(
+            "search_races",
+            JSONObject().put("query", query).put("distance", if (half) "half-marathon" else "marathon"),
+        ),
+    )
 
     suspend fun profile(slug: String): CourseProfile? =
         parseProfile(call("get_race", JSONObject().put("race", slug).put("show", org.json.JSONArray().put("profile"))))
@@ -55,13 +49,13 @@ object RaceCatalog {
             val sub = item.optJSONArray("sub") ?: return@mapNotNull null
             val date = sub.optJSONObject(1)?.optString("d").orEmpty()
             val url = item.optString("url")
-            // A race without a date or a link back to its page cannot be offered.
-            if (date.isEmpty() || !url.startsWith(SITE)) return@mapNotNull null
+            // A race without a link back to its page cannot be offered.
+            if (!url.startsWith(SITE)) return@mapNotNull null
             CatalogRace(
                 slug = item.optString("slug"),
                 name = item.optString("title"),
                 city = sub.optString(0),
-                date = runCatching { LocalDate.parse(date) }.getOrNull() ?: return@mapNotNull null,
+                date = runCatching { LocalDate.parse(date) }.getOrNull(),
                 climbMeters = item.optJSONObject("value")?.takeIf { it.has("e") }?.getInt("e"),
                 url = url,
             )

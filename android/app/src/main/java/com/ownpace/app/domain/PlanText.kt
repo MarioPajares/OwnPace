@@ -40,8 +40,8 @@ object PlanText {
         }
         val paces = if (head.size < 8) null else Paces(head[4].toInt(), head[5].toInt(), head[6].toInt(), head[7].toInt())
         val c = rows.firstOrNull { it[0] == "C" }
-        val course = c?.let { Course(Terrain.valueOf(it[1]), it[2].toInt(), it[3].toDouble(), it[4].toDouble()) }
-        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3], paces, course, c?.get(5)?.toInt() ?: 0)
+        val course = c?.let { Course(Terrain.valueOf(it[1]), it[2].toInt(), it[3].toDouble(), it.getOrNull(4)?.toDouble() ?: 1.0) }
+        return Plan(LocalDate.parse(head[1]), head[2].toInt(), workouts, head[3], paces, course, c?.getOrNull(5)?.toInt() ?: 0)
     }
 
     private fun clean(name: String) = name.replace('|', ' ').replace('\n', ' ').trim()

@@ -26,7 +26,7 @@ data class TrainingDays(val days: Set<DayOfWeek>, val longRun: DayOfWeek) {
 
     companion object {
         const val MIN = 2
-        const val MAX = 6
+        const val MAX = 7
         val DEFAULT = TrainingDays(
             setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.SATURDAY),
             DayOfWeek.SATURDAY,
@@ -84,11 +84,12 @@ object PlanGenerator {
     fun isPlausible(reference: RaceDistance, seconds: Int): Boolean =
         seconds * 1000L / reference.meters in 150..600
 
-    /** Training weeks between [today] and the race, counting the race week. */
-    fun weeksUntil(today: LocalDate, raceDate: LocalDate): Int =
-        ChronoUnit.WEEKS.between(firstMonday(today), monday(raceDate)).toInt() + 1
+    /** Calendar weeks from the one training starts in to race week, both included. */
+    fun weeksUntil(from: LocalDate, raceDate: LocalDate): Int =
+        ChronoUnit.WEEKS.between(monday(from), monday(raceDate)).toInt() + 1
 
-    private fun firstMonday(date: LocalDate) = date.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY))
+    /** The start offered by default: the next Monday, or today if it is one. */
+    fun defaultStart(today: LocalDate): LocalDate = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY))
     private fun monday(date: LocalDate) = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
     private class Volume(val easy: IntRange, val long: IntRange, val goalMeters: Int, val goalReps: IntRange)
@@ -118,9 +119,9 @@ object PlanGenerator {
     }
 
     /** A plan with only the race in it, to be filled in by hand with the runner's own paces. */
-    fun blank(target: RaceDistance, raceDate: LocalDate, paces: Paces, name: String, today: LocalDate, id: Long): Plan {
-        require(raceDate > today) { "Race in the past" }
-        val available = ChronoUnit.WEEKS.between(monday(today), monday(raceDate)).toInt() + 1
+    fun blank(target: RaceDistance, raceDate: LocalDate, paces: Paces, name: String, from: LocalDate, id: Long): Plan {
+        require(raceDate > from) { "Race in the past" }
+        val available = weeksUntil(from, raceDate)
         val weeks = minOf(available, MAX_WEEKS)
         val race = WorkoutSpec(Kind.RACE, paces.goal, target.meters).blocks(paces)
         return Plan(
@@ -129,13 +130,13 @@ object PlanGenerator {
         )
     }
 
-    /** [id] tells the workouts of this plan apart from those of earlier ones. */
+    /** Nothing is planned before [from]. [id] tells these workouts apart from those of earlier plans. */
     fun generate(
         target: RaceDistance, raceDate: LocalDate, reference: RaceDistance, referenceSeconds: Int,
-        name: String, today: LocalDate, id: Long, training: TrainingDays = TrainingDays.DEFAULT,
+        name: String, from: LocalDate, id: Long, training: TrainingDays = TrainingDays.DEFAULT,
         fitness: Fitness = Fitness(), course: Course = Course.custom(Terrain.FLAT),
     ): Plan {
-        val available = weeksUntil(today, raceDate)
+        val available = weeksUntil(from, raceDate)
         require(available >= target.minWeeks) { "Not enough weeks: $available" }
         val weeks = minOf(available, MAX_WEEKS)
         val start = monday(raceDate).minusWeeks(weeks - 1L)
@@ -274,6 +275,6 @@ object PlanGenerator {
         }
         add(weeks, raceDate, WorkoutSpec(Kind.RACE, racePace, target.meters))
 
-        return Plan(start, weeks, workouts, name.trim(), paces, course)
+        return Plan(start, weeks, workouts.filter { it.date >= from }, name.trim(), paces, course)
     }
 }
