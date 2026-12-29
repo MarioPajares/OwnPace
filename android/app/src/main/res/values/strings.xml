@@ -192,7 +192,7 @@
     <string name="search_failed">The search failed.</string>
     <string name="no_races">No races found.</string>
     <string name="your_days">Your days</string>
-    <string name="running_days">Which days do you want to run?</string>
+    <string name="running_days">Which days can you run?</string>
     <string name="long_run_day">Long run day</string>
     <string name="days_error">Choose at least %1$d days</string>
     <string name="your_training">Your training</string>
@@ -212,4 +212,7 @@
     <string name="date_unconfirmed">Date to be confirmed</string>
     <string name="time_sentence">I can currently run %1$s in %2$s</string>
     <string name="has_goal">I have a goal time</string>
+    <string name="days_per_week">days a week</string>
+    <string name="fewer_days">One day fewer</string>
+    <string name="more_days">One day more</string>
 </resources>

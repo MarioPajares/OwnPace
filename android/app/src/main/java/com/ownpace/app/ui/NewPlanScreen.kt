@@ -1,5 +1,7 @@
 package com.ownpace.app.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.res.painterResource
@@ -71,6 +73,8 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
     var days by rememberSaveable { mutableIntStateOf(bits(TrainingDays.DEFAULT.days)) }
     var longRun by rememberSaveable { mutableStateOf(TrainingDays.DEFAULT.longRun) }
     val chosenDays = DayOfWeek.entries.filter { days and bit(it) != 0 }.toSet()
+    // How many of those to run each week.
+    var runs by rememberSaveable { mutableIntStateOf(TrainingDays.DEFAULT.days.size) }
 
     // The goal wheels start at what the recent result predicts.
     val goalShown = goalTime ?: seconds?.let { PlanGenerator.predict(reference.meters, it, target.meters) }
@@ -112,8 +116,8 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
         if (tooSoon) return
         if (own) {
             paces?.let { onCreate(PlanGenerator.blank(target, raceDate, it, name, start, id)) }
-        } else if (seconds != null && chosenDays.size >= TrainingDays.MIN) {
-            val training = TrainingDays(chosenDays, longRun)
+        } else if (seconds != null && chosenDays.size >= runs) {
+            val training = TrainingDays.spread(chosenDays, longRun, runs)
             val fitness = Fitness(weekly.toIntOrNull(), longest.toIntOrNull(), goalSeconds, injured)
             onCreate(PlanGenerator.generate(target, raceDate, reference, seconds, name, start, id, training, fitness, course()))
         }
@@ -123,7 +127,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
         0 -> name.isNotBlank() && date != null && !startsLate && !tooSoon && (own || level() != null)
         1 -> if (own) paces != null else seconds != null && !tooSoon
         2 -> !goalWrong
-        else -> chosenDays.size >= TrainingDays.MIN
+        else -> chosenDays.size >= runs
     }
 
     Screen(actions = {
@@ -224,6 +228,7 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                     Switch(checked = injured, onCheckedChange = null)
                 }
             } else {
+                DaysPerWeek(runs) { runs = it }
                 SectionTitle(stringResource(R.string.running_days))
                 DayPicker(chosenDays, enabled = { it in chosenDays || chosenDays.size < TrainingDays.MAX }) {
                     days = days xor bit(it)
@@ -232,8 +237,8 @@ fun NewPlanScreen(today: LocalDate, replaces: Boolean, onBack: () -> Unit, onCre
                         longRun = DayOfWeek.entries.lastOrNull { day -> days and bit(day) != 0 } ?: longRun
                     }
                 }
-                if (chosenDays.size < TrainingDays.MIN) {
-                    Text(stringResource(R.string.days_error, TrainingDays.MIN), color = Line.Error)
+                if (chosenDays.size < runs) {
+                    Text(stringResource(R.string.days_error, runs), color = Line.Error)
                 }
                 SectionTitle(stringResource(R.string.long_run_day))
                 DayPicker(setOf(longRun).intersect(chosenDays), enabled = { it in chosenDays }) { longRun = it }
@@ -268,6 +273,42 @@ private fun closeKeyboard(): KeyboardActions {
 private fun bit(day: DayOfWeek) = 1 shl (day.value - 1)
 
 private fun bits(days: Set<DayOfWeek>) = days.fold(0) { all, day -> all or bit(day) }
+
+/** How many days a week to run, set with a button on each side of the number. */
+@Composable
+private fun DaysPerWeek(count: Int, onChange: (Int) -> Unit) {
+    @Composable
+    fun Step(sign: String, label: Int, to: Int) {
+        val name = stringResource(label)
+        val possible = to in TrainingDays.MIN..TrainingDays.MAX
+        Box(
+            Modifier.size(52.dp)
+                .clip(CircleShape)
+                .background(Line.Divider)
+                .clickable(enabled = possible, role = Role.Button) { onChange(to) }
+                .semantics { contentDescription = name },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                sign,
+                Modifier.clearAndSetSemantics {},
+                color = if (possible) Line.Now else Line.Rail,
+                style = MaterialTheme.typography.headlineLarge,
+            )
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().background(Line.Raised, FieldShape).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Step("−", R.string.fewer_days, count - 1)
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("$count", style = MaterialTheme.typography.displayMedium, color = Line.Text)
+            Muted(stringResource(R.string.days_per_week))
+        }
+        Step("+", R.string.more_days, count + 1)
+    }
+}
 
 /** The seven weekdays as round toggles, Monday first. */
 @Composable
