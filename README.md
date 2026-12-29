@@ -1,11 +1,10 @@
 # OwnPace
 
-An Android running app to train with your own plans and paces. Kotlin, Jetpack Compose and Room. Data stays on your phone.
+An Android running app to train with plans built from your results. Kotlin, Jetpack Compose and Room. Data stays on your phone.
 
 ## Plans
 
 - **From your result:** enter a recent 5K, 10K, half or marathon time and the race you want to run; the app works out paces and weeks.
-- **Your own:** set your paces, then add easy runs, long runs, intervals, hills, threshold or race-pace sessions day by day. Copy a week to the next one.
 - Generated plans can be edited too, and any plan can be cancelled. What you have already run is kept.
 
 ## Race search

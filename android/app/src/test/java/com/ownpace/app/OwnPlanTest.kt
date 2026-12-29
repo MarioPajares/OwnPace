@@ -8,13 +8,17 @@ import org.junit.Test
 class OwnPlanTest {
     private val today = LocalDate.of(2027, 1, 6)
     private val paces = Paces(360, 290, 260, 310)
-    private val blank = PlanGenerator.blank(RaceDistance.TEN_K, today.plusWeeks(3), paces, "Mine", today, 1)
-
-    @Test fun `a blank plan has only the race and includes the current week`() {
-        assertEquals(listOf(Kind.RACE), blank.workouts.map { it.kind })
-        assertEquals(4, blank.weeks)
-        assertEquals(1, blank.weekOf(today))
-    }
+    // Plans made by hand in earlier versions had only the race to start with.
+    private val blank = Plan(
+        LocalDate.of(2027, 1, 4), 4,
+        listOf(
+            Workout(
+                "p1-race", today.plusWeeks(3), 4, Kind.RACE,
+                WorkoutSpec(Kind.RACE, paces.goal, 10_000).blocks(paces),
+            ),
+        ),
+        "Mine", paces,
+    )
 
     @Test fun `every generated workout can be edited without changing it`() {
         val plan = PlanGenerator.generate(

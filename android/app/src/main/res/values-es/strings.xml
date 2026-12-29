@@ -177,7 +177,6 @@
     <string name="result_error">Ese tiempo no parece real para esta distancia</string>
     <string name="too_soon">Necesitas al menos %1$d semanas para esta distancia.</string>
     <string name="accept">Aceptar</string>
-    <string name="your_paces">Tus ritmos</string>
     <string name="pace_error">Escribe un ritmo como 5:15</string>
     <string name="add_workout">Añadir entreno</string>
     <string name="edit_workout">Editar entreno</string>
@@ -195,8 +194,6 @@
     <string name="race_source">Fuente: Run My Pace</string>
     <string name="climb">+%1$d m</string>
     <string name="heights_range">Entre %1$d y %2$d m de altitud</string>
-    <string name="use_own_paces">Prefiero poner mis ritmos</string>
-    <string name="use_result">Usar una marca reciente</string>
     <string name="race_name">Nombre de la carrera</string>
     <string name="search_failed">No se ha podido buscar.</string>
     <string name="no_races">Sin resultados.</string>

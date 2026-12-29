@@ -168,7 +168,6 @@
     <string name="result_error">That time does not look real for this distance</string>
     <string name="too_soon">You need at least %1$d weeks for this distance.</string>
     <string name="accept">OK</string>
-    <string name="your_paces">Your paces</string>
     <string name="pace_error">Enter a pace such as 5:15</string>
     <string name="add_workout">Add workout</string>
     <string name="edit_workout">Edit workout</string>
@@ -186,8 +185,6 @@
     <string name="race_source">Source: Run My Pace</string>
     <string name="climb">+%1$d m</string>
     <string name="heights_range">Between %1$d and %2$d m of altitude</string>
-    <string name="use_own_paces">I want to set my own paces</string>
-    <string name="use_result">Use a recent result instead</string>
     <string name="race_name">Race name</string>
     <string name="search_failed">The search failed.</string>
     <string name="no_races">No races found.</string>
