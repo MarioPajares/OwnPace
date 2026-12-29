@@ -37,7 +37,8 @@ fun CorosScreen(state: UiState, onBack: () -> Unit, viewModel: CorosViewModel = 
     }) {
         BackRow(stringResource(R.string.back), onBack)
         Text(stringResource(R.string.send_coros), style = MaterialTheme.typography.headlineLarge)
-        Muted(stringResource(R.string.coros_help))
+        // Only needed to connect for the first time.
+        if (!hasKey) Muted(stringResource(R.string.coros_help))
 
         val message = when (status) {
             SendState.Idle, SendState.Sending, SendState.NoKey -> null
